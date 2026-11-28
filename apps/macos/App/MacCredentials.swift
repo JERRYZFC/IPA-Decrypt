@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @MainActor struct MacCredentials: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     @Binding var incomingFile: URL?
     @Binding var selected: UUID?
@@ -27,55 +28,55 @@ import UniformTypeIdentifiers
         VStack(spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(model.credentials.count) 个凭据 · \(Set(model.credentials.compactMap(\.owner)).count) 个账户标签").font(.headline)
-                    Text("解密时自动按许可证匹配；账户标签用于归类。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.format("{0} 个凭据 · {1} 个账户标签", [L10n.value(model.credentials.count), String(describing: Set(model.credentials.compactMap(\.owner)).count)])).font(.headline)
+                    Text(L10n.text("解密时自动按许可证匹配；账户标签用于归类。")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Menu("获取凭据") {
-                    Button("从这台 Mac 提取模型", systemImage: "desktopcomputer", action: extractLocal)
-                    Button("从越狱设备提取凭据", systemImage: "iphone.and.arrow.forward", action: extractDevice)
+                Menu(L10n.text("获取凭据")) {
+                    Button(L10n.text("从这台 Mac 提取模型"), systemImage: "desktopcomputer", action: extractLocal)
+                    Button(L10n.text("从越狱设备提取凭据"), systemImage: "iphone.and.arrow.forward", action: extractDevice)
                 }
-                if !model.credentials.isEmpty { Button(continuationTitle ?? (model.jobs.isEmpty ? "下载或导入 IPA" : "选择 IPA 解密"), systemImage: "lock.open", action: useCredentials) }
-                Button("导入已有凭据", systemImage: "plus") { pendingFile = nil; importing = true }.buttonStyle(.borderedProminent)
+                if !model.credentials.isEmpty { Button(L10n.text(continuationTitle ?? (model.jobs.isEmpty ? "下载或导入 IPA" : "选择 IPA 解密")), systemImage: "lock.open", action: useCredentials) }
+                Button(L10n.text("导入已有凭据"), systemImage: "plus") { pendingFile = nil; importing = true }.buttonStyle(.borderedProminent)
             }.padding()
             Divider()
             if model.credentials.isEmpty {
                 ContentUnavailableView {
-                    Label("获取用于解密的凭据", systemImage: "key")
+                    Label(L10n.text("获取用于解密的凭据"), systemImage: "key")
                 } description: {
-                    Text("这台 Mac 已安装商店中的 iPhone / iPad App，可尝试本机提取；有越狱设备可提取 credential.bin。")
+                    Text(L10n.text("这台 Mac 已安装商店中的 iPhone / iPad App，可尝试本机提取；有越狱设备可提取 credential.bin。"))
                 } actions: {
-                    Button("从本机提取", action: extractLocal).buttonStyle(.borderedProminent)
-                    Button("从越狱设备提取", action: extractDevice)
+                    Button(L10n.text("从本机提取"), action: extractLocal).buttonStyle(.borderedProminent)
+                    Button(L10n.text("从越狱设备提取"), action: extractDevice)
                 }
             } else {
             HSplitView {
                 VStack(spacing: 0) {
-                    TextField("搜索 Apple ID、名称或指纹", text: $query).textFieldStyle(.roundedBorder).padding(12)
+                    TextField(L10n.text("搜索 Apple ID、名称或指纹"), text: $query).textFieldStyle(.roundedBorder).padding(12)
                     if groups.isEmpty {
-                        ContentUnavailableView("没有匹配的凭据", systemImage: "magnifyingglass", description: Text("尝试其他 Apple ID、名称或指纹。"))
+                        ContentUnavailableView(L10n.text("没有匹配的凭据"), systemImage: "magnifyingglass", description: Text(L10n.text("尝试其他 Apple ID、名称或指纹。")))
                     }
                     List(selection: $selected) {
-                        ForEach(groups) { group in
+                        ForEach(groups) { group in LocalizedScope {
                             Section {
-                                if group.records.isEmpty { Text("尚无凭据").font(.caption).foregroundStyle(.secondary) }
-                                ForEach(group.records) { item in
+                                if group.records.isEmpty { Text(L10n.text("尚无凭据")).font(.caption).foregroundStyle(.secondary) }
+                                ForEach(group.records) { item in LocalizedScope {
                                     VStack(alignment: .leading, spacing: 5) {
-                                        Label(item.displayName, systemImage: item.isEnrollment ? "desktopcomputer" : "key")
-                                        Text(item.formatName).font(.caption).foregroundStyle(.secondary)
+                                        Label((item.label?.isEmpty == false ? item.displayName : L10n.text(item.displayName)), systemImage: item.isEnrollment ? "desktopcomputer" : "key")
+                                        Text(L10n.text(item.formatName)).font(.caption).foregroundStyle(.secondary)
                                         Text(item.fingerprint).font(.caption.monospaced()).foregroundStyle(.secondary)
                                         if model.credentials.contains(where: { $0.id != item.id && $0.data == item.data }) {
-                                            Text("其他归属下也有相同内容").font(.caption2).foregroundStyle(.secondary)
+                                            Text(L10n.text("其他归属下也有相同内容")).font(.caption2).foregroundStyle(.secondary)
                                         }
                                     }.padding(.vertical, 5).tag(item.id)
-                                }
+                                 }}
                             } header: {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(group.title).textCase(nil)
-                                    Text("\(group.records.count) 个凭据").font(.caption2)
+                                    Text(L10n.text(group.title)).textCase(nil)
+                                    Text(L10n.format("{0} 个凭据", [L10n.value(group.records.count)])).font(.caption2)
                                 }
                             }
-                        }
+                         }}
                     }.listStyle(.sidebar)
                 }.frame(minWidth: 270, idealWidth: 330, maxWidth: 420)
                 Group {
@@ -83,12 +84,12 @@ import UniformTypeIdentifiers
                         CredentialDetail(model: model, record: record) { status = $0 }
                             .id(record.id)
                     } else {
-                        ContentUnavailableView("选择一个凭据", systemImage: "key", description: Text("左侧按 Apple ID 列出凭据，未绑定的凭据单独显示。"))
+                        ContentUnavailableView(L10n.text("选择一个凭据"), systemImage: "key", description: Text(L10n.text("左侧按 Apple ID 列出凭据，未绑定的凭据单独显示。")))
                     }
                 }.frame(minWidth: 400, maxWidth: .infinity, maxHeight: .infinity)
             }
             }
-            if let status { Divider(); Text(status).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(10) }
+            if let status { Divider(); Text(L10n.text(status)).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(10) }
         }
         .sheet(isPresented: $importing, onDismiss: { pendingFile = nil }) {
             CredentialImportSheet(model: model, incoming: pendingFile) { id in selected = id; query = ""; status = "凭据已保存。" }
@@ -106,6 +107,7 @@ import UniformTypeIdentifiers
 }
 
 @MainActor private struct CredentialDetail: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     let record: FairPlayCredential
     let status: (String) -> Void
@@ -120,79 +122,79 @@ import UniformTypeIdentifiers
     var body: some View {
         Form {
             Section {
-                Label(record.displayName, systemImage: record.isEnrollment ? "desktopcomputer" : "key.fill").font(.title2.bold())
-                Text(record.formatName).font(.callout).foregroundStyle(.secondary)
-                LabeledContent("归属 Apple ID", value: record.owner ?? "未绑定")
-                Button("更改归属 Apple ID…") { assigning = true }
-                TextField("名称或备注", text: $name, prompt: Text("例如：常用 App 凭据、测试版凭据"))
-                Button("保存名称") { attempt { try model.renameCredential(record.id, label: name) } }
+                Label((record.label?.isEmpty == false ? record.displayName : L10n.text(record.displayName)), systemImage: record.isEnrollment ? "desktopcomputer" : "key.fill").font(.title2.bold())
+                Text(L10n.text(record.formatName)).font(.callout).foregroundStyle(.secondary)
+                LabeledContent(L10n.text("归属 Apple ID"), value: L10n.text(record.owner ?? "未绑定"))
+                Button(L10n.text("更改归属 Apple ID…")) { assigning = true }
+                TextField(L10n.text("名称或备注"), text: $name, prompt: Text(L10n.text("例如：常用 App 凭据、测试版凭据")))
+                Button(L10n.text("保存名称")) { attempt { try model.renameCredential(record.id, label: name) } }
                     .disabled(name == (record.label ?? ""))
             }
-            Section("凭据内容") {
+            Section(L10n.text("凭据内容")) {
                 if record.isEnrollment {
-                    LabeledContent("格式", value: "Mac FairPlay 注册模型")
-                    LabeledContent("大小", value: "\(record.data.count) 字节")
-                    if let selector = record.enrollmentSelector { LabeledContent("许可证 user / key", value: selector).font(.callout.monospaced()) }
-                    if let app = record.sourceApp { LabeledContent("验证应用", value: app) }
-                    LabeledContent("明文哈希校验", value: record.plaintextVerified == true ? "已通过" : "待使用匹配 IPA 验证")
-                    Button("导出本机模型…", systemImage: "square.and.arrow.up") { export() }
-                    Text("模型按实际许可证匹配；Apple ID 仅用于管理归属。模型不是 16 字节 credential.bin，不能转换为该格式使用。").font(.caption).foregroundStyle(.secondary)
+                    LabeledContent(L10n.text("格式"), value: L10n.text("Mac FairPlay 注册模型"))
+                    LabeledContent(L10n.text("大小"), value: L10n.text("\(record.data.count) 字节"))
+                    if let selector = record.enrollmentSelector { LabeledContent(L10n.text("许可证 user / key"), value: L10n.text(selector)).font(.callout.monospaced()) }
+                    if let app = record.sourceApp { LabeledContent(L10n.text("验证应用"), value: L10n.text(app)) }
+                    LabeledContent(L10n.text("明文哈希校验"), value: L10n.text(record.plaintextVerified == true ? "已通过" : "待使用匹配 IPA 验证"))
+                    Button(L10n.text("导出本机模型…"), systemImage: "square.and.arrow.up") { export() }
+                    Text(L10n.text("模型按实际许可证匹配；Apple ID 仅用于管理归属。模型不是 16 字节 credential.bin，不能转换为该格式使用。")).font(.caption).foregroundStyle(.secondary)
                 } else {
                 HStack {
-                    Text(reveal ? record.hex : "••••••••••••••••••••••••••••••••")
+                    Text(L10n.text(reveal ? record.hex : "••••••••••••••••••••••••••••••••"))
                         .font(.body.monospaced()).textSelection(.enabled).lineLimit(2)
                     Spacer()
                     Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }
-                        .help(reveal ? "隐藏十六进制" : "查看十六进制")
+                        .help(L10n.text(reveal ? "隐藏十六进制" : "查看十六进制"))
                 }
                 HStack {
-                    Button("复制十六进制", systemImage: "doc.on.doc") {
+                    Button(L10n.text("复制十六进制"), systemImage: "doc.on.doc") {
                         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(record.hex, forType: .string)
                         status("已复制 32 位十六进制凭据。")
                     }
-                    Button("导出 credential.bin…", systemImage: "square.and.arrow.up") { export() }
+                    Button(L10n.text("导出 credential.bin…"), systemImage: "square.and.arrow.up") { export() }
                 }
-                Text("16 字节凭据可写成 32 位十六进制字符。这里的文本与 credential.bin 保存的是同一份数据，可用于粘贴导入。").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.text("16 字节凭据可写成 32 位十六进制字符。这里的文本与 credential.bin 保存的是同一份数据，可用于粘贴导入。")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             Section {
-                DisclosureGroup("来源与识别信息", isExpanded: $showMetadata) {
-                LabeledContent("SHA-256 短指纹", value: record.fingerprint).font(.callout.monospaced())
-                Text("短指纹用于识别相同内容，不是凭据本身。").font(.caption).foregroundStyle(.secondary)
-                LabeledContent("来源", value: record.origin ?? "旧版凭据，来源未记录")
-                if let date = record.addedAt { LabeledContent("添加时间", value: date.formatted(date: .abbreviated, time: .shortened)) }
-                else { LabeledContent("添加时间", value: "旧版数据，时间未知") }
+                DisclosureGroup(L10n.text("来源与识别信息"), isExpanded: $showMetadata) {
+                LabeledContent(L10n.text("SHA-256 短指纹"), value: L10n.text(record.fingerprint)).font(.callout.monospaced())
+                Text(L10n.text("短指纹用于识别相同内容，不是凭据本身。")).font(.caption).foregroundStyle(.secondary)
+                LabeledContent(L10n.text("来源"), value: L10n.text(record.origin ?? "旧版凭据，来源未记录"))
+                if let date = record.addedAt { LabeledContent(L10n.text("添加时间"), value: L10n.text(date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute().locale(L10n.locale)))) }
+                else { LabeledContent(L10n.text("添加时间"), value: L10n.text("旧版数据，时间未知")) }
                 if !matching.isEmpty {
-                    Text("相同内容也保存在：" + matching.map { $0.owner ?? "未绑定" }.sorted().joined(separator: "、"))
+                    Text(L10n.text("相同内容也保存在：" + matching.map { $0.owner ?? "未绑定" }.sorted().joined(separator: "、")))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text("Apple ID 归属是你设置的管理标签，不能据此判断许可证适用性。同一账户可能需要多个凭据或模型。").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.text("Apple ID 归属是你设置的管理标签，不能据此判断许可证适用性。同一账户可能需要多个凭据或模型。")).font(.caption).foregroundStyle(.secondary)
             }
             }
             Section {
-                DisclosureGroup("许可证校验记录", isExpanded: $showVerification) {
+                DisclosureGroup(L10n.text("许可证校验记录"), isExpanded: $showVerification) {
                 if let proofs = record.verifiedLicenses, !proofs.isEmpty {
-                    ForEach(Array(proofs.enumerated()), id: \.offset) { _, proof in
-                        LabeledContent("实际触发 App", value: proof.appName + " · " + proof.bundleID)
-                        LabeledContent("目标许可证", value: "user " + proof.user + " / key " + proof.key).font(.callout.monospaced())
-                        if proof.triggerKey != proof.key { LabeledContent("同账户触发许可证 key", value: proof.triggerKey).font(.callout.monospaced()) }
-                    }
-                    Text("提取结果已通过以上目标 IPA 的许可证校验。user / key 是许可证选择标识，不是凭据内容。").font(.caption).foregroundStyle(.secondary)
+                    ForEach(Array(proofs.enumerated()), id: \.offset) { _, proof in LocalizedScope {
+                        LabeledContent(L10n.text("实际触发 App"), value: L10n.text(proof.appName + " · " + proof.bundleID))
+                        LabeledContent(L10n.text("目标许可证"), value: L10n.text("user " + proof.user + " / key " + proof.key)).font(.callout.monospaced())
+                        if proof.triggerKey != proof.key { LabeledContent(L10n.text("同账户触发许可证 key"), value: L10n.text(proof.triggerKey)).font(.callout.monospaced()) }
+                     }}
+                    Text(L10n.text("提取结果已通过以上目标 IPA 的许可证校验。user / key 是许可证选择标识，不是凭据内容。")).font(.caption).foregroundStyle(.secondary)
                 } else {
-                    Text("尚未记录目标许可证校验。此记录的账户归属为手动标签或旧版数据，不能据此证明实际来源账户。").foregroundStyle(.secondary)
+                    Text(L10n.text("尚未记录目标许可证校验。此记录的账户归属为手动标签或旧版数据，不能据此证明实际来源账户。")).foregroundStyle(.secondary)
                 }
             }
             }
-            Section { Button("删除此凭据…", systemImage: "trash", role: .destructive) { deleting = true } }
+            Section { Button(L10n.text("删除此凭据…"), systemImage: "trash", role: .destructive) { deleting = true } }
         }.formStyle(.grouped)
         .onAppear { name = record.label ?? "" }
         .onChange(of: record.label) { name = record.label ?? "" }
         .onDisappear { reveal = false }
         .sheet(isPresented: $assigning) { CredentialAssignment(model: model, record: record, status: status) }
-        .alert("删除此凭据记录？", isPresented: $deleting) {
-            Button("取消", role: .cancel) { }
-            Button("删除", role: .destructive) { attempt { try model.removeCredential(record.id) } }
-        } message: { Text("将从本机凭据库移除“\(record.displayName)”（\(record.owner ?? "未绑定")）。") }
+        .alert(L10n.text("删除此凭据记录？"), isPresented: $deleting) {
+            Button(L10n.text("取消"), role: .cancel) { }
+            Button(L10n.text("删除"), role: .destructive) { attempt { try model.removeCredential(record.id) } }
+        } message: { Text(L10n.format("将从本机凭据库移除“{0}”（{1}）。", [(record.label?.isEmpty == false ? record.displayName : L10n.text(record.displayName)), record.owner ?? L10n.text("未绑定")])) }
     }
     private func attempt(_ operation: () throws -> Void) { do { try operation(); status("更改已保存。") } catch { status(model.friendly(error)) } }
     private func export() {
@@ -204,6 +206,7 @@ import UniformTypeIdentifiers
 }
 
 @MainActor private struct CredentialAssignment: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     let record: FairPlayCredential
     let status: (String) -> Void
@@ -218,16 +221,16 @@ import UniformTypeIdentifiers
     private var duplicate: Bool { model.credentials.contains { $0.id != record.id && $0.owner == target && $0.data == record.data } }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("更改凭据归属").font(.title2.bold())
-            Text(record.displayName).foregroundStyle(.secondary)
-            Picker("Apple ID", selection: $selected) {
-                Text("未绑定").tag(nil as String?)
-                ForEach(model.credentialOwners, id: \.self) { Text($0).tag(Optional($0)) }
+            Text(L10n.text("更改凭据归属")).font(.title2.bold())
+            Text((record.label?.isEmpty == false ? record.displayName : L10n.text(record.displayName))).foregroundStyle(.secondary)
+            Picker(L10n.text("Apple ID"), selection: $selected) {
+                Text(L10n.text("未绑定")).tag(nil as String?)
+                ForEach(model.credentialOwners, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem)).tag(Optional(localizedItem))  }}
             }
-            TextField("或输入其他 Apple ID", text: $custom).textFieldStyle(.roundedBorder)
-            if duplicate { Text("目标账户已保存相同内容。保存后合并这两条重复记录，保留目标账户现有记录。").font(.callout).foregroundStyle(.orange) }
-            if let problem { Text(problem).foregroundStyle(.red) }
-            HStack { Button("取消") { dismiss() }.keyboardShortcut(.cancelAction); Spacer(); Button(duplicate ? "确认合并归属" : "保存归属") {
+            TextField(L10n.text("或输入其他 Apple ID"), text: $custom).textFieldStyle(.roundedBorder)
+            if duplicate { Text(L10n.text("目标账户已保存相同内容。保存后合并这两条重复记录，保留目标账户现有记录。")).font(.callout).foregroundStyle(.orange) }
+            if let problem { Text(L10n.text(problem)).foregroundStyle(.red) }
+            HStack { Button(L10n.text("取消")) { dismiss() }.keyboardShortcut(.cancelAction); Spacer(); Button(L10n.text(duplicate ? "确认合并归属" : "保存归属")) {
                 do {
                     if let target, target.contains(where: \.isWhitespace) { throw LabError("Apple ID 不能包含空格。") }
                     try model.moveCredential(record.id, to: target)
@@ -240,6 +243,7 @@ import UniformTypeIdentifiers
 }
 
 @MainActor private struct CredentialImportSheet: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     let incoming: URL?
     let saved: (UUID) -> Void
@@ -251,26 +255,26 @@ import UniformTypeIdentifiers
     @State private var problem: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("导入 FairPlay 凭据").font(.title2.bold())
-            Picker("归属 Apple ID", selection: $owner) {
-                Text("未绑定").tag(nil as String?)
-                ForEach(model.credentialOwners, id: \.self) { Text($0).tag(Optional($0)) }
+            Text(L10n.text("导入 FairPlay 凭据")).font(.title2.bold())
+            Picker(L10n.text("归属 Apple ID"), selection: $owner) {
+                Text(L10n.text("未绑定")).tag(nil as String?)
+                ForEach(model.credentialOwners, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem)).tag(Optional(localizedItem))  }}
             }
-            TextField("名称或备注（可选）", text: $label).textFieldStyle(.roundedBorder)
-            Button(incoming == nil ? "选择 credential.bin 或本机模型…" : "导入收到的 " + incoming!.lastPathComponent, systemImage: "doc.badge.plus") {
+            TextField(L10n.text("名称或备注（可选）"), text: $label).textFieldStyle(.roundedBorder)
+            Button(L10n.text(incoming == nil ? "选择 credential.bin 或本机模型…" : "导入收到的 " + incoming!.lastPathComponent), systemImage: "doc.badge.plus") {
                 if let incoming { importFile(incoming) }
                 else { let panel = NSOpenPanel(); panel.allowedContentTypes = [.data]; if panel.runModal() == .OK, let url = panel.url { importFile(url) } }
             }.disabled(reading)
             Divider()
-            Text("或粘贴 32 位十六进制凭据").font(.headline)
-            SecureField("支持 0x 前缀与空格", text: $hex).textFieldStyle(.roundedBorder)
-            Text("credential.bin 为 16 字节，对应 32 个十六进制字符。Mac 本机模型请通过文件导入。").font(.caption).foregroundStyle(.secondary)
-            if let problem { Text(problem).foregroundStyle(.red) }
-            if reading { ProgressView("正在读取…") }
+            Text(L10n.text("或粘贴 32 位十六进制凭据")).font(.headline)
+            SecureField(L10n.text("支持 0x 前缀与空格"), text: $hex).textFieldStyle(.roundedBorder)
+            Text(L10n.text("credential.bin 为 16 字节，对应 32 个十六进制字符。Mac 本机模型请通过文件导入。")).font(.caption).foregroundStyle(.secondary)
+            if let problem { Text(L10n.text(problem)).foregroundStyle(.red) }
+            if reading { ProgressView(L10n.text("正在读取…")) }
             HStack {
-                Button("取消") { dismiss() }.disabled(reading).keyboardShortcut(.cancelAction)
+                Button(L10n.text("取消")) { dismiss() }.disabled(reading).keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("保存十六进制凭据") {
+                Button(L10n.text("保存十六进制凭据")) {
                     do { let id = try model.addCredential(hex: hex, owner: owner); finish(id: id) }
                     catch { problem = model.friendly(error) }
                 }.buttonStyle(.borderedProminent).disabled(reading || hex.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

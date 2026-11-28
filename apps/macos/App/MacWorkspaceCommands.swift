@@ -51,6 +51,7 @@ extension FocusedValues {
 }
 
 @MainActor struct MacWorkspaceCommands: Commands {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @FocusedValue(\.macWorkspaceActions) private var actions
     @ObservedObject private var context = MacCommandContext.shared
 
@@ -62,21 +63,21 @@ extension FocusedValues {
     }
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("导入 IPA…") { if !MacCommandContext.hasModal { actions?.importIPA() } }
+            Button(L10n.text("导入 IPA…")) { if !MacCommandContext.hasModal { actions?.importIPA() } }
                 .keyboardShortcut("o").disabled(modal || actions?.canImport != true)
         }
         CommandGroup(after: .textEditing) {
-            Button("查找…") { if !MacCommandContext.hasModal { actions?.find() } }
+            Button(L10n.text("查找…")) { if !MacCommandContext.hasModal { actions?.find() } }
                 .keyboardShortcut("f").disabled(modal || actions?.canNavigate != true)
         }
-        CommandMenu("前往") {
-            ForEach(Array(MacPage.allCases.enumerated()), id: \.element.id) { index, page in
-                Button(page.rawValue) { if !MacCommandContext.hasModal { actions?.navigate(page) } }
+        CommandMenu(L10n.text("前往")) {
+            ForEach(Array(MacPage.allCases.enumerated()), id: \.element.id) { index, page in LocalizedScope {
+                Button(L10n.text(page.rawValue)) { if !MacCommandContext.hasModal { actions?.navigate(page) } }
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
                     .disabled(modal || actions?.canNavigate != true)
-            }
+             }}
             Divider()
-            Button("刷新") { if !MacCommandContext.hasModal { actions?.refresh() } }
+            Button(L10n.text("刷新")) { if !MacCommandContext.hasModal { actions?.refresh() } }
                 .keyboardShortcut("r").disabled(modal || actions?.canRefresh != true)
         }
     }

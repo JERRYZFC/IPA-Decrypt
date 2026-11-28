@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @main struct IPALab: App {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     #if DEBUG
     init() {
         let arguments = ProcessInfo.processInfo.arguments
@@ -46,10 +47,11 @@ import UniformTypeIdentifiers
         }
     }
     #endif
-    var body: some Scene { WindowGroup { Workspace() } }
+    var body: some Scene { WindowGroup { Workspace().environment(\.locale, interfaceLanguage.locale) } }
 }
 
 @MainActor private struct Workspace: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @StateObject private var model = LocalLab()
     @State private var page = 0
     @State private var flow: Flow = .store
@@ -93,7 +95,7 @@ import UniformTypeIdentifiers
         TabView(selection: $page) {
             NavigationStack {
                 acquisition
-                    .navigationTitle("获取 IPA")
+                    .navigationTitle(L10n.text("获取 IPA"))
                     .navigationDestination(for: AppSelection.self) { selection in
                         AppDetailView(model: model, selection: selection,
                             onDownload: { startDownload($0) }, onVersions: { requestVersions($0) },
@@ -101,15 +103,15 @@ import UniformTypeIdentifiers
                     }
                     .toolbar { accountToolbar }
             }
-            .tabItem { Label("获取 IPA", systemImage: "arrow.down.circle.fill") }
+            .tabItem { Label(L10n.text("获取 IPA"), systemImage: "arrow.down.circle.fill") }
             .tag(0)
 
             NavigationStack {
                 history
-                    .navigationTitle("处理记录")
+                    .navigationTitle(L10n.text("处理记录"))
                     .toolbar { accountToolbar }
             }
-            .tabItem { Label("处理记录", systemImage: "clock.fill") }
+            .tabItem { Label(L10n.text("处理记录"), systemImage: "clock.fill") }
             .tag(1)
         }
         .tint(Color(uiColor: .systemBlue))
@@ -160,21 +162,21 @@ import UniformTypeIdentifiers
             } else { presentPendingCredential() }
         }
         .onOpenURL { receiveFile($0) }
-        .alert("操作提示", isPresented: Binding(get: { model.message != nil && accountsFor == nil },
+        .alert(L10n.text("操作提示"), isPresented: Binding(get: { model.message != nil && accountsFor == nil },
                                                 set: { if !$0 { model.message = nil } })) {
             if model.storeNeedsReauth, model.message == "App Store 会话已失效，请重新登录。" {
-                Button("重新登录 App Store") {
+                Button(L10n.text("重新登录 App Store")) {
                     model.message = nil
                     accountsFor = .store
                 }
             }
-            Button("好", role: .cancel) {}
-        } message: { Text(model.message ?? "") }
-        .confirmationDialog("获取免费授权", isPresented: Binding(get: { acquire != nil }, set: {
+            Button(L10n.text("好"), role: .cancel) {}
+        } message: { Text(L10n.text(model.message ?? "")) }
+        .confirmationDialog(L10n.text("获取免费授权"), isPresented: Binding(get: { acquire != nil }, set: {
             if !$0 { acquire = nil; acquiringFor = nil }
         }), presenting: acquire) { app in
             if let job = acquiringFor {
-                Button("获取授权并重试下载") {
+                Button(L10n.text("获取授权并重试下载")) {
                     run("正在获取授权") {
                         try await model.acquire(app)
                         model.action = "正在下载 IPA"
@@ -182,30 +184,30 @@ import UniformTypeIdentifiers
                     }
                 }
             } else {
-                Button("为此账户获取") {
+                Button(L10n.text("为此账户获取")) {
                     run("正在获取授权") { try await model.acquire(app); model.message = "已获取授权，可以下载。" }
                 }
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.text("取消"), role: .cancel) {}
         } message: { _ in
-            Text("Apple 会把这个免费 App 加到当前账户的购买记录。")
+            Text(L10n.text("Apple 会把这个免费 App 加到当前账户的购买记录。"))
         }
-        .confirmationDialog("删除处理记录？", isPresented: Binding(get: { deleting != nil },
+        .confirmationDialog(L10n.text("删除处理记录？"), isPresented: Binding(get: { deleting != nil },
                                                            set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { job in
-            Button("删除记录和文件", role: .destructive) {
+            Button(L10n.text("删除记录和文件"), role: .destructive) {
                 do { try model.removeJob(job) }
                 catch { model.message = model.friendly(error) }
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.text("取消"), role: .cancel) {}
         } message: { job in
-            Text("将删除「\(job.name)」的记录及 IPA 解密 保存的相关文件。")
+            Text(L10n.format("将删除「{0}」的记录及 IPA 解密 保存的相关文件。", [String(describing: job.name)]))
         }
     }
 
     private var accountToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            Button("Apple 账户", systemImage: "person.crop.circle") {
+            Button(L10n.text("Apple 账户"), systemImage: "person.crop.circle") {
                 accountsFor = flow == .beta ? .beta : .store
             }.disabled(busy)
         }
@@ -214,8 +216,8 @@ import UniformTypeIdentifiers
     private var acquisition: some View {
         List {
             Section {
-                Picker("来源", selection: $flow) {
-                    ForEach(Flow.allCases) { Text($0.rawValue).tag($0) }
+                Picker(L10n.text("来源"), selection: $flow) {
+                    ForEach(Flow.allCases) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem.rawValue)).tag(localizedItem)  }}
                 }
                 .pickerStyle(.segmented)
                 .disabled(busy)
@@ -226,7 +228,7 @@ import UniformTypeIdentifiers
                 Section {
                     ServiceAccountMenu(model: model, beta: false) { accountsFor = .store }.buttonStyle(.borderless)
                 } footer: {
-                    if model.activeProfile(beta: false) == nil { Text("搜索无需登录，下载使用此处选择的 App Store 账户。") }
+                    if model.activeProfile(beta: false) == nil { Text(L10n.text("搜索无需登录，下载使用此处选择的 App Store 账户。")) }
                 }
                 storeSection
             case .beta:
@@ -234,10 +236,10 @@ import UniformTypeIdentifiers
                 betaSection
             case .local:
                 Section {
-                    Button("从文件导入 IPA", systemImage: "folder") { chooseIPA() }.disabled(busy)
-                    Button("管理 FairPlay 凭据", systemImage: "key") { openCredentials(nil) }.disabled(busy)
+                    Button(L10n.text("从文件导入 IPA"), systemImage: "folder") { chooseIPA() }.disabled(busy)
+                    Button(L10n.text("管理 FairPlay 凭据"), systemImage: "key") { openCredentials(nil) }.disabled(busy)
                 } footer: {
-                    Text("导入后的文件会出现在处理记录。")
+                    Text(L10n.text("导入后的文件会出现在处理记录。"))
                 }
             }
 
@@ -253,8 +255,8 @@ import UniformTypeIdentifiers
         Section {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                TextField("名称、App ID 或商店链接", text: $query)
-                    .accessibilityLabel("App Store 搜索，支持 Bundle ID")
+                TextField(L10n.text("名称、App ID 或商店链接"), text: $query)
+                    .accessibilityLabel(L10n.text("App Store 搜索，支持 Bundle ID"))
                     .focused($enteringSearch)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.search).onChange(of: query) { _ in resetSearch() }.onSubmit(search)
@@ -262,15 +264,15 @@ import UniformTypeIdentifiers
                 if !query.isEmpty {
                     Button { query = ""; enteringSearch = true } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(minWidth: 44, minHeight: 44)
-                    }.buttonStyle(.borderless).accessibilityLabel("清除搜索").disabled(busy)
+                    }.buttonStyle(.borderless).accessibilityLabel(L10n.text("清除搜索")).disabled(busy)
                 }
                 Button(action: search) {
                     Image(systemName: "arrow.right.circle.fill").font(.title2).frame(minWidth: 44, minHeight: 44)
-                }.buttonStyle(.borderless).accessibilityLabel("搜索 App Store").disabled(cleanQuery.isEmpty || busy)
+                }.buttonStyle(.borderless).accessibilityLabel(L10n.text("搜索 App Store")).disabled(cleanQuery.isEmpty || busy)
             }
         } footer: {
             NavigationLink { RegionPicker(model: model) } label: {
-                Label("搜索地区 · \(Storefronts.name(model.country))", systemImage: "globe")
+                Label(L10n.format("搜索地区 · {0}", [L10n.value(Storefronts.name(model.country))]), systemImage: "globe")
             }.disabled(busy)
         }
 
@@ -278,29 +280,29 @@ import UniformTypeIdentifiers
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: "person.crop.circle.badge.exclamationmark").foregroundStyle(.secondary).accessibilityHidden(true)
-                    Text(model.storeNeedsReauth
+                    Text(L10n.text(model.storeNeedsReauth
                         ? (model.canAttemptStoreOperation ? "下载时自动重新登录" : "登录后可继续下载")
-                        : "搜索无需登录，下载需登录账户。")
+                        : "搜索无需登录，下载需登录账户。"))
                         .font(.footnote).foregroundStyle(.secondary)
                     Spacer(minLength: 4)
-                    Button(model.storeNeedsReauth ? "重新登录" : "登录") { accountsFor = .store }
+                    Button(L10n.text(model.storeNeedsReauth ? "重新登录" : "登录")) { accountsFor = .store }
                         .buttonStyle(.borderless).disabled(busy)
                 }
             }
         }
         if searched {
-            Section("搜索结果 · \(results.count)") {
+            Section(L10n.format("搜索结果 · {0}", [L10n.value(results.count)])) {
                 if results.isEmpty {
-                    Label("没找到匹配的 App", systemImage: "magnifyingglass").foregroundStyle(.secondary)
+                    Label(L10n.text("没找到匹配的 App"), systemImage: "magnifyingglass").foregroundStyle(.secondary)
                 }
-                ForEach(results) { app in
+                ForEach(results) { app in LocalizedScope {
                     HStack(spacing: 10) {
                         NavigationLink(value: AppSelection(app: app, country: model.country)) { AppListingLabel(app: app) }
                         Button { startDownload(app) } label: {
                             Image(systemName: "arrow.down.circle").font(.title2).frame(width: 44, height: 44)
-                        }.buttonStyle(.borderless).accessibilityLabel("下载最新版，\(app.trackName)").disabled(busy)
+                        }.buttonStyle(.borderless).accessibilityLabel(L10n.format("下载最新版，{0}", [String(describing: app.trackName)])).disabled(busy)
                     }
-                }
+                 }}
             }
         }
     }
@@ -308,47 +310,47 @@ import UniformTypeIdentifiers
     @ViewBuilder private var betaSection: some View {
         if model.betaConnected {
             Section {
-                TextField("已获邀 App 的 Bundle ID", text: $beta)
+                TextField(L10n.text("已获邀 App 的 Bundle ID"), text: $beta)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .disabled(busy)
-                Button("下载测试版 IPA", systemImage: "arrow.down") { startBeta(cleanBeta, bundle: cleanBeta) }
+                Button(L10n.text("下载测试版 IPA"), systemImage: "arrow.down") { startBeta(cleanBeta, bundle: cleanBeta) }
                     .disabled(cleanBeta.isEmpty || busy)
             }
-            Section("我的测试") {
-                Button("读取测试列表", systemImage: "arrow.clockwise") {
+            Section(L10n.text("我的测试")) {
+                Button(L10n.text("读取测试列表"), systemImage: "arrow.clockwise") {
                     Task { await loadBetaCatalog() }
                 }
                 .disabled(busy)
                 if let betaProblem {
-                    Text(betaProblem).font(.callout).foregroundStyle(.secondary)
-                    Button("切换或重新验证账户") { accountsFor = .beta }.disabled(busy)
+                    Text(L10n.text(betaProblem)).font(.callout).foregroundStyle(.secondary)
+                    Button(L10n.text("切换或重新验证账户")) { accountsFor = .beta }.disabled(busy)
                 }
                 if betaCatalogLoaded && betas.isEmpty {
-                    Text("当前账户没有返回可用的测试 App。").foregroundStyle(.secondary)
+                    Text(L10n.text("当前账户没有返回可用的测试 App。")).foregroundStyle(.secondary)
                 }
-                ForEach(betas) { item in
+                ForEach(betas) { item in LocalizedScope {
                     Button {
                         startBeta(item.name, bundle: item.id)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(item.name).foregroundStyle(.primary)
-                                Text(item.id).font(.caption).foregroundStyle(.secondary)
+                                Text(L10n.text(item.id)).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: "arrow.down.circle")
                         }
                     }
-                    .accessibilityHint("下载此测试版 IPA")
+                    .accessibilityHint(L10n.text("下载此测试版 IPA"))
                     .disabled(busy)
-                }
+                 }}
             }
         } else {
             Section {
-                Button("登录 TestFlight", systemImage: "person.crop.circle") { accountsFor = .beta }
+                Button(L10n.text("登录 TestFlight"), systemImage: "person.crop.circle") { accountsFor = .beta }
             } footer: {
-                Text("登录后可以查看已获邀的测试 App。")
+                Text(L10n.text("登录后可以查看已获邀的测试 App。"))
             }
         }
     }
@@ -358,8 +360,8 @@ import UniformTypeIdentifiers
         List {
             if !model.jobs.isEmpty {
                 Section {
-                    Picker("处理状态", selection: $historyFilter) {
-                        ForEach(JobListFilter.allCases) { Text($0.rawValue).tag($0) }
+                    Picker(L10n.text("处理状态"), selection: $historyFilter) {
+                        ForEach(JobListFilter.allCases) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem.rawValue)).tag(localizedItem)  }}
                     }.pickerStyle(.segmented)
                 }
             }
@@ -368,18 +370,18 @@ import UniformTypeIdentifiers
             }
             if model.jobs.isEmpty {
                 Section {
-                    Label("还没有处理记录", systemImage: "tray").foregroundStyle(.secondary)
-                    Text("下载或导入 IPA 后，可在这里查看进度、解密及导出文件。").font(.callout).foregroundStyle(.secondary)
-                    Button("下载或导入 IPA") { page = 0 }
+                    Label(L10n.text("还没有处理记录"), systemImage: "tray").foregroundStyle(.secondary)
+                    Text(L10n.text("下载或导入 IPA 后，可在这里查看进度、解密及导出文件。")).font(.callout).foregroundStyle(.secondary)
+                    Button(L10n.text("下载或导入 IPA")) { page = 0 }
                 }
             } else if visibleJobs.isEmpty {
                 Section {
-                    Label("没有匹配的记录", systemImage: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
-                    Button("显示全部记录") { historyQuery = ""; historyFilter = .all }
+                    Label(L10n.text("没有匹配的记录"), systemImage: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
+                    Button(L10n.text("显示全部记录")) { historyQuery = ""; historyFilter = .all }
                 }
             } else {
-                Section("\(visibleJobs.count) 项记录") {
-                    ForEach(visibleJobs) { job in historyRow(job) }
+                Section(L10n.format("{0} 项记录", [L10n.value(visibleJobs.count)])) {
+                    ForEach(visibleJobs) { job in LocalizedScope { historyRow(job)  }}
                 }
             }
         }
@@ -400,53 +402,53 @@ import UniformTypeIdentifiers
                 else { Image(systemName: statusIcon(job.state)).foregroundStyle(statusColor(job.state)).font(.title3).accessibilityHidden(true) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(job.name).font(.headline)
-                    Text("\(job.source) · \(job.state.title)").font(.subheadline).foregroundStyle(.secondary)
+                    Text(L10n.format("{0} · {1}", [L10n.value(job.source), L10n.value(job.state.title)])).font(.subheadline).foregroundStyle(.secondary)
                     if let version = job.version {
-                        Text("版本 ID \(version)").font(.caption).foregroundStyle(.secondary)
+                        Text(L10n.format("版本 ID {0}", [L10n.value(version)])).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Spacer(minLength: 0)
                 if !active {
                     Menu {
                         if let decrypted {
-                            Button("导出解密版", systemImage: "square.and.arrow.up") { sharing = ShareFile(url: decrypted) }
-                            Button("网页下载", systemImage: "network") { webSharing = ShareFile(url: decrypted) }
+                            Button(L10n.text("导出解密版"), systemImage: "square.and.arrow.up") { sharing = ShareFile(url: decrypted) }
+                            Button(L10n.text("网页下载"), systemImage: "network") { webSharing = ShareFile(url: decrypted) }
                         }
                         if let original {
-                            Button("导出原始包", systemImage: "doc.zipper") { sharing = ShareFile(url: original) }
+                            Button(L10n.text("导出原始包"), systemImage: "doc.zipper") { sharing = ShareFile(url: original) }
                             if job.state != .ready {
-                                Button("管理凭据", systemImage: "key") { openCredentials(owner(for: job), job: job) }
+                                Button(L10n.text("管理凭据"), systemImage: "key") { openCredentials(owner(for: job), job: job) }
                             }
                         } else if job.state == .failed {
                             if canAcquire {
-                                Button("重试下载", systemImage: "arrow.clockwise") { recoverDownload(job) }
+                                Button(L10n.text("重试下载"), systemImage: "arrow.clockwise") { recoverDownload(job) }
                             }
                             if job.flow == .store {
                                 if model.storeConnected {
-                                    Button("切换 App Store 账户", systemImage: "person.crop.circle") { accountsFor = .store }
+                                    Button(L10n.text("切换 App Store 账户"), systemImage: "person.crop.circle") { accountsFor = .store }
                                 } else if job.needsStoreLicense, job.storeApp == nil {
-                                    Button("登录 App Store", systemImage: "person.crop.circle") { accountsFor = .store }
+                                    Button(L10n.text("登录 App Store"), systemImage: "person.crop.circle") { accountsFor = .store }
                                 }
                             } else if job.flow == .beta, model.betaConnected {
-                                Button("管理 TestFlight 账户", systemImage: "person.crop.circle") { accountsFor = .beta }
+                                Button(L10n.text("管理 TestFlight 账户"), systemImage: "person.crop.circle") { accountsFor = .beta }
                             }
                         }
-                        Button("删除记录", systemImage: "trash", role: .destructive) { deleting = job }
+                        Button(L10n.text("删除记录"), systemImage: "trash", role: .destructive) { deleting = job }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                             .font(.title3)
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel("更多操作，\(job.name)")
+                    .accessibilityLabel(L10n.format("更多操作，{0}", [String(describing: job.name)]))
                     .disabled(busy)
                 }
             }
-            if let account = job.credentialOwner { Text("下载账户 · " + account).font(.caption).foregroundStyle(.secondary) }
+            if let account = job.credentialOwner { Text(L10n.text("下载账户 · ") + L10n.text(account)).font(.caption).foregroundStyle(.secondary) }
             if let progress = model.downloads[job.id] {
                 DownloadProgressView(progress: progress)
             }
             if let note = job.note {
-                Text(note).font(.footnote).foregroundStyle(.secondary)
+                Text(L10n.text(note)).font(.footnote).foregroundStyle(.secondary)
             }
             if !active {
                 if let decrypted {
@@ -473,7 +475,7 @@ import UniformTypeIdentifiers
     }
 
     private func recordAction(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
-        Button(title, systemImage: icon, action: action)
+        Button(L10n.text(title), systemImage: icon, action: action)
             .buttonStyle(.borderless)
             .font(.subheadline)
             .frame(minHeight: 44, alignment: .leading)
@@ -583,7 +585,7 @@ import UniformTypeIdentifiers
     private func busyRow(_ title: String) -> some View {
         HStack(spacing: 12) {
             ProgressView()
-            Text(model.automaticStoreLoginStatus ?? title).foregroundStyle(.secondary)
+            Text(L10n.text(model.automaticStoreLoginStatus ?? title)).foregroundStyle(.secondary)
         }
     }
 
@@ -678,6 +680,7 @@ import UniformTypeIdentifiers
 }
 
 private struct DownloadProgressView: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     let progress: DownloadProgress
 
     private var label: String {
@@ -697,10 +700,10 @@ private struct DownloadProgressView: View {
                 ProgressView()
             }
             HStack {
-                Text(label)
+                Text(L10n.text(label))
                 Spacer()
                 if let fraction = progress.fraction {
-                    Text(fraction.formatted(.percent.precision(.fractionLength(0)))).monospacedDigit()
+                    Text(L10n.text(fraction.formatted(.percent.precision(.fractionLength(0))))).monospacedDigit()
                 }
             }.font(.caption).foregroundStyle(.secondary)
         }.tint(Color(uiColor: .systemBlue))
@@ -708,6 +711,7 @@ private struct DownloadProgressView: View {
 }
 
 @MainActor private struct Accounts: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -751,9 +755,10 @@ private struct DownloadProgressView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("服务", selection: $betaSelected) {
-                    Text("App Store").tag(false)
-                    Text("TestFlight").tag(true)
+                AppLanguagePicker()
+                Picker(L10n.text("服务"), selection: $betaSelected) {
+                    Text(L10n.text("App Store")).tag(false)
+                    Text(L10n.text("TestFlight")).tag(true)
                 }.pickerStyle(.segmented).disabled(signingIn)
                     .onChange(of: betaSelected) { _ in
                         addingAccount = false
@@ -766,34 +771,34 @@ private struct DownloadProgressView: View {
                         problem = nil
                         diagnostic = nil
                     }
-                Section { Text("App Store 与 TestFlight 可使用不同账户。").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text(L10n.text("App Store 与 TestFlight 可使用不同账户。")).font(.footnote).foregroundStyle(.secondary) }
                 authenticationSection
                 if !betaSelected {
                     Section {
-                        Toggle("会话过期后自动重新登录", isOn: $model.automaticStoreLogin)
-                    } header: { Text("会话恢复") } footer: {
-                        Text("仅使用此设备已保存的账户密码。需要验证码时会提示输入；失败后停止自动尝试。")
+                        Toggle(L10n.text("会话过期后自动重新登录"), isOn: $model.automaticStoreLogin)
+                    } header: { Text(L10n.text("会话恢复")) } footer: {
+                        Text(L10n.text("仅使用此设备已保存的账户密码。需要验证码时会提示输入；失败后停止自动尝试。"))
                     }
                 }
-                Section("FairPlay") {
-                    Button("管理凭据", systemImage: "key") { showCredentials = true }.disabled(signingIn)
-                    Text("已保存 \(model.keyCount) 个凭据").font(.footnote).foregroundStyle(.secondary)
+                Section(L10n.text("FairPlay")) {
+                    Button(L10n.text("管理凭据"), systemImage: "key") { showCredentials = true }.disabled(signingIn)
+                    Text(L10n.format("已保存 {0} 个凭据", [L10n.value(model.keyCount)])).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !betaSelected {
                 Section {
                     NavigationLink {
                         RegionPicker(model: model)
                     } label: {
-                        LabeledContent("搜索地区", value: Storefronts.name(model.country))
+                        LabeledContent(L10n.text("搜索地区"), value: L10n.text(Storefronts.name(model.country)))
                     }.disabled(signingIn || model.action != nil)
                 }
                 }
                 if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
-                    Section { LabeledContent("IPA 解密", value: version).foregroundStyle(.secondary) }
+                    Section { LabeledContent(L10n.text("IPA 解密"), value: L10n.text(version)).foregroundStyle(.secondary) }
                 }
             }
-            .navigationTitle("Apple 账户").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { dismiss() }.disabled(signingIn) } }
+            .navigationTitle(L10n.text("Apple 账户")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.text("关闭")) { dismiss() }.disabled(signingIn) } }
             .interactiveDismissDisabled(signingIn)
         }
         .tint(Color(uiColor: .systemBlue))
@@ -802,13 +807,13 @@ private struct DownloadProgressView: View {
                 email = model.activeProfile(beta: false)?.email ?? ""
             }
         }
-        .confirmationDialog("移除当前账户？", isPresented: $removingAccount, titleVisibility: .visible) {
-            Button("移除该服务的账户", role: .destructive) {
+        .confirmationDialog(L10n.text("移除当前账户？"), isPresented: $removingAccount, titleVisibility: .visible) {
+            Button(L10n.text("移除该服务的账户"), role: .destructive) {
                 do { try model.signOut(beta: betaSelected); password = ""; initialCode = ""; email = model.activeProfile(beta: betaSelected)?.email ?? ""; addingAccount = false }
                 catch { problem = model.friendly(error) }
             }
-            Button("取消", role: .cancel) { }
-        } message: { Text("将移除此 App 保存的该服务会话；另一服务的账户、已下载 IPA 和凭据不受影响。") }
+            Button(L10n.text("取消"), role: .cancel) { }
+        } message: { Text(L10n.text("将移除此 App 保存的该服务会话；另一服务的账户、已下载 IPA 和凭据不受影响。")) }
         .onChange(of: scenePhase) { phase in if phase != .active { showPassword = false } }
         .sheet(isPresented: $showCredentials) {
             CredentialsSheet(model: model, owner: model.activeProfile(beta: betaSelected)?.owner)
@@ -819,9 +824,9 @@ private struct DownloadProgressView: View {
     }
 
     private var authenticationSection: some View {
-                Section(betaSelected ? "TestFlight" : "App Store") {
+                Section(L10n.text(betaSelected ? "TestFlight" : "App Store")) {
                     if betaSelected ? !model.accounts.beta.isEmpty : !model.accounts.store.isEmpty {
-                        ForEach(betaSelected ? model.accounts.beta : model.accounts.store) { profile in
+                        ForEach(betaSelected ? model.accounts.beta : model.accounts.store) { profile in LocalizedScope {
                             HStack(spacing: 12) {
                             Button {
                                 do {
@@ -836,34 +841,34 @@ private struct DownloadProgressView: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(profile.email)
                                         if profile.needsReauth == true {
-                                            Text("待重新登录").foregroundStyle(.secondary).font(.caption)
+                                            Text(L10n.text("待重新登录")).foregroundStyle(.secondary).font(.caption)
                                         }
                                         if let country = Storefronts.country(for: profile.storefront) {
-                                            Text(Storefronts.name(country)).foregroundStyle(.secondary).font(.caption)
+                                            Text(L10n.text(Storefronts.name(country))).foregroundStyle(.secondary).font(.caption)
                                         }
                                     }
                                     Spacer()
                                     if model.activeProfile(beta: betaSelected)?.id == profile.id {
                                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(uiColor: .systemBlue))
-                                            .accessibilityLabel("当前账户")
+                                            .accessibilityLabel(L10n.text("当前账户"))
                                     }
                                 }
                             }.buttonStyle(.borderless).disabled(signingIn || model.action != nil)
-                            Button("验证") { prepareLogin(profile.email) }
+                            Button(L10n.text("验证")) { prepareLogin(profile.email) }
                                 .buttonStyle(.borderless).font(.callout)
-                                .accessibilityLabel("重新验证 " + profile.email)
+                                .accessibilityLabel(L10n.text("重新验证 ") + profile.email)
                                 .disabled(signingIn || model.action != nil)
                             }
-                        }
-                        Button(addingAccount ? "取消添加" : "添加 Apple 账户",
+                         }}
+                        Button(L10n.text(addingAccount ? "取消添加" : "添加 Apple 账户"),
                                systemImage: addingAccount ? "xmark" : "person.badge.plus") {
                             addingAccount.toggle(); email = ""; password = ""; initialCode = ""; useInitialCode = false; showPassword = false; filledSavedPassword = false; problem = nil; diagnostic = nil
                         }.disabled(signingIn || model.action != nil)
-                        Button("移除此服务的当前账户…", role: .destructive) { removingAccount = true }
+                        Button(L10n.text("移除此服务的当前账户…"), role: .destructive) { removingAccount = true }
                             .disabled(signingIn || model.action != nil)
                     }
                     if !connected || addingAccount {
-                        TextField("Apple 账户", text: $email).keyboardType(.emailAddress)
+                        TextField(L10n.text("Apple 账户"), text: $email).keyboardType(.emailAddress)
                             .textContentType(.username).autocorrectionDisabled().textInputAutocapitalization(.never)
                             .disabled(signingIn)
                             .onChange(of: email) { _ in
@@ -877,39 +882,39 @@ private struct DownloadProgressView: View {
                             }
                         passwordFields
                         if betaSelected {
-                            Toggle("设备验证登录", isOn: $nativeBetaMode).disabled(signingIn)
-                            if !nativeBetaMode { Toggle("使用短信验证码", isOn: $betaSMS).disabled(signingIn) }
+                            Toggle(L10n.text("设备验证登录"), isOn: $nativeBetaMode).disabled(signingIn)
+                            if !nativeBetaMode { Toggle(L10n.text("使用短信验证码"), isOn: $betaSMS).disabled(signingIn) }
                         }
                         if !betaSelected || nativeBetaMode {
-                            Toggle("我已收到验证码", isOn: $useInitialCode).disabled(signingIn)
+                            Toggle(L10n.text("我已收到验证码"), isOn: $useInitialCode).disabled(signingIn)
                             if useInitialCode {
-                                TextField("6 位验证码", text: $initialCode).keyboardType(.numberPad)
+                                TextField(L10n.text("6 位验证码"), text: $initialCode).keyboardType(.numberPad)
                                     .textContentType(.oneTimeCode).disabled(signingIn)
                             }
                         }
-                        Button(signingIn ? "正在连接 Apple…" : testFlightExchangeRejected ? "重新验证 Apple 账户" : "登录") {
+                        Button(L10n.text(signingIn ? "正在连接 Apple…" : testFlightExchangeRejected ? "重新验证 Apple 账户" : "登录")) {
                             signIn(nativeBeta: betaSelected && nativeBetaMode)
                         }
                             .disabled(signingIn || email.isEmpty || password.isEmpty || model.action != nil ||
                                       ((!betaSelected || nativeBetaMode) && useInitialCode && !validCode(initialCode)))
                         if betaSelected && nativeBetaMode {
-                            Text("此方式使用受信任设备验证码，请保持 App 在前台。关闭开关可使用原登录方式与短信验证。")
+                            Text(L10n.text("此方式使用受信任设备验证码，请保持 App 在前台。关闭开关可使用原登录方式与短信验证。"))
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
                     }
-                    if let problem { Text(problem).font(.footnote).foregroundStyle(.red) }
+                    if let problem { Text(L10n.text(problem)).font(.footnote).foregroundStyle(.red) }
                     if let diagnostic {
-                        Text(diagnostic).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                        Text(L10n.text(diagnostic)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                     }
                     if !connected, let action = model.action {
-                        Text("\(action)，完成后可登录。").font(.footnote).foregroundStyle(.secondary)
+                        Text(L10n.format("{0}，完成后可登录。", [L10n.value(action)])).font(.footnote).foregroundStyle(.secondary)
                     }
                     if canRetryTestFlight {
-                        Button("重试建立 TestFlight 会话") { retryTestFlight() }
+                        Button(L10n.text("重试建立 TestFlight 会话")) { retryTestFlight() }
                             .disabled(signingIn || model.action != nil)
                     }
                     if canSwitchFromSMS {
-                        Button("改用受信任设备验证") {
+                        Button(L10n.text("改用受信任设备验证")) {
                             betaSMS = false
                             problem = nil
                             diagnostic = nil
@@ -924,8 +929,8 @@ private struct DownloadProgressView: View {
     @ViewBuilder private var passwordFields: some View {
         HStack {
             Group {
-                if showPassword { TextField("密码", text: $password) }
-                else { SecureField("密码", text: $password) }
+                if showPassword { TextField(L10n.text("密码"), text: $password) }
+                else { SecureField(L10n.text("密码"), text: $password) }
             }
             .textContentType(.password)
             .textInputAutocapitalization(.never)
@@ -937,18 +942,18 @@ private struct DownloadProgressView: View {
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(showPassword ? "隐藏密码" : "显示密码")
+            .accessibilityLabel(L10n.text(showPassword ? "隐藏密码" : "显示密码"))
         }.disabled(signingIn)
-        Toggle("在此设备保存密码", isOn: $rememberPassword).disabled(signingIn)
+        Toggle(L10n.text("在此设备保存密码"), isOn: $rememberPassword).disabled(signingIn)
         if hasSavedPassword {
-            Button("使用已保存密码") {
+            Button(L10n.text("使用已保存密码")) {
                 guard let saved = model.savedPassword(for: email) else { return }
                 password = saved
                 filledSavedPassword = true
                 showPassword = false
                 rememberPassword = true
             }.disabled(signingIn)
-            Button("忘记已保存密码", role: .destructive) {
+            Button(L10n.text("忘记已保存密码"), role: .destructive) {
                 do {
                     try model.forgetPassword(for: email)
                     password = ""
@@ -1028,6 +1033,7 @@ private struct DownloadProgressView: View {
 }
 
 @MainActor private struct VerificationSheet: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     @State private var code = ""
     @State private var selectedPhone: Int64?
@@ -1041,44 +1047,44 @@ private struct DownloadProgressView: View {
                         Section {
                             VStack(spacing: 20) {
                                 Image(systemName: "lock.shield").font(.system(size: 40, weight: .light)).foregroundStyle(.tint)
-                                Text("输入验证码").font(.title2.bold())
-                                Text("输入受信任设备上显示或短信收到的 6 位验证码。")
+                                Text(L10n.text("输入验证码")).font(.title2.bold())
+                                Text(L10n.text("输入受信任设备上显示或短信收到的 6 位验证码。"))
                                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                                 VerificationCodeField(code: $code, submit: submitCode)
                                     .disabled(model.codeDeliveryBusy)
-                                Button(action: submitCode) { Text("继续").frame(maxWidth: .infinity) }
+                                Button(action: submitCode) { Text(L10n.text("继续")).frame(maxWidth: .infinity) }
                                     .buttonStyle(.borderedProminent).controlSize(.large)
                                     .disabled(!validCode(code) || model.codeDeliveryBusy)
                             }.frame(maxWidth: .infinity).padding(.vertical, 16)
                         }.listRowBackground(Color.clear)
                     }
                     if model.storeCodeDelivery { codeDeliveryOptions }
-                }.navigationTitle("双重认证").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { model.finishCode(nil) } } }
+                }.navigationTitle(L10n.text("双重认证")).navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.text("取消")) { model.finishCode(nil) } } }
             }.presentationDetents([.large])
     }
     private var codeDeliveryOptions: some View {
-        Section("没有收到验证码？") {
+        Section(L10n.text("没有收到验证码？")) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let remaining = max(0, Int(ceil(model.nextCodeRequest.timeIntervalSince(context.date))))
                 VStack(alignment: .leading, spacing: 16) {
-                    Button("重新发送到受信任设备") {
+                    Button(L10n.text("重新发送到受信任设备")) {
                         model.requestStoreCode(method: .trustedDevice)
                     }.buttonStyle(.borderless).disabled(model.codeDeliveryBusy || remaining > 0)
 
                     if model.codePhones.isEmpty {
-                        Button("选择受信任手机号") {
+                        Button(L10n.text("选择受信任手机号")) {
                             model.requestStoreCode(method: .sms)
                         }.buttonStyle(.borderless).disabled(model.codeDeliveryBusy || remaining > 0)
                     } else {
-                        Picker("受信任手机号", selection: $selectedPhone) {
-                            Text("请选择").tag(nil as Int64?)
-                            ForEach(Array(model.codePhones.enumerated()), id: \.element.id) { index, phone in
-                                Text(phone.displayNumber.isEmpty ? "受信任号码 \(index + 1)" : phone.displayNumber)
+                        Picker(L10n.text("受信任手机号"), selection: $selectedPhone) {
+                            Text(L10n.text("请选择")).tag(nil as Int64?)
+                            ForEach(Array(model.codePhones.enumerated()), id: \.element.id) { index, phone in LocalizedScope {
+                                Text(L10n.text(phone.displayNumber.isEmpty ? "受信任号码 \(index + 1)" : phone.displayNumber))
                                     .tag(Optional(phone.id))
-                            }
+                             }}
                         }.disabled(model.codeDeliveryBusy)
-                        Button(selectedPhone != nil && selectedPhone == lastSMSPhone ? "再次发送短信" : "发送短信") {
+                        Button(L10n.text(selectedPhone != nil && selectedPhone == lastSMSPhone ? "再次发送短信" : "发送短信")) {
                             guard let selectedPhone else { return }
                             lastSMSPhone = selectedPhone
                             model.requestStoreCode(method: .sms, phoneID: selectedPhone)
@@ -1086,50 +1092,50 @@ private struct DownloadProgressView: View {
                             .disabled(selectedPhone == nil || model.codeDeliveryBusy || remaining > 0)
                     }
                     if remaining > 0 {
-                        Text("\(remaining) 秒后可再次发送").font(.footnote).foregroundStyle(.secondary)
+                        Text(L10n.format("{0} 秒后可再次发送", [L10n.value(remaining)])).font(.footnote).foregroundStyle(.secondary)
                     }
                 }.padding(.vertical, 4)
             }
-            if model.codeDeliveryBusy { ProgressView("正在向 Apple 请求…") }
+            if model.codeDeliveryBusy { ProgressView(L10n.text("正在向 Apple 请求…")) }
             if let message = model.codeDeliveryMessage {
-                Text(message).font(.footnote).foregroundStyle(model.codeDeliveryFailed ? Color.red : Color.secondary)
+                Text(L10n.text(message)).font(.footnote).foregroundStyle(model.codeDeliveryFailed ? Color.red : Color.secondary)
             }
             if let diagnostic = model.codeDeliveryDiagnostic {
-                Text(diagnostic).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(L10n.text(diagnostic)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
             }
         }
     }
 
     private var betaPhoneChoices: some View {
-        Section("选择短信接收号码") {
+        Section(L10n.text("选择短信接收号码")) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let remaining = max(0, Int(ceil(model.nextCodeRequest.timeIntervalSince(context.date))))
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Array(model.codePhones.enumerated()), id: \.element.id) { index, phone in
+                    ForEach(Array(model.codePhones.enumerated()), id: \.element.id) { index, phone in LocalizedScope {
                         let number = phone.displayNumber.isEmpty ? "受信任号码 \(index + 1)" : phone.displayNumber
-                        Button(phone.id == lastSMSPhone ? "重新发送到 \(number)" : number) {
+                        Button(L10n.text(phone.id == lastSMSPhone ? "重新发送到 \(number)" : number)) {
                             lastSMSPhone = phone.id
                             model.selectBetaPhone(phone.id)
                         }
                         .buttonStyle(.borderless)
                         .frame(minHeight: 32, alignment: .leading)
                         .disabled(model.codeDeliveryBusy || remaining > 0)
-                    }
+                     }}
                     if remaining > 0 {
-                        Text("\(remaining) 秒后可再次发送").font(.footnote).foregroundStyle(.secondary)
+                        Text(L10n.format("{0} 秒后可再次发送", [L10n.value(remaining)])).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 4)
             }
-            if model.codeDeliveryBusy { ProgressView("正在向 Apple 请求验证码…") }
+            if model.codeDeliveryBusy { ProgressView(L10n.text("正在向 Apple 请求验证码…")) }
             if let message = model.codeDeliveryMessage {
-                Text(message).font(.footnote).foregroundStyle(.red)
+                Text(L10n.text(message)).font(.footnote).foregroundStyle(.red)
             }
             if let diagnostic = model.codeDeliveryDiagnostic {
-                Text(diagnostic).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(L10n.text(diagnostic)).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
             }
             if model.betaCanUseTrustedDevice {
-                Button("改用受信任设备验证") { model.selectBetaPhone(0) }
+                Button(L10n.text("改用受信任设备验证")) { model.selectBetaPhone(0) }
             }
         }
     }
@@ -1153,6 +1159,7 @@ private struct SharedIPA: UIViewControllerRepresentable {
 }
 
 @MainActor private struct CredentialsSheet: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     @Environment(\.dismiss) private var dismiss
     @State var owner: String?
@@ -1177,58 +1184,58 @@ private struct SharedIPA: UIViewControllerRepresentable {
         NavigationStack {
             Form {
                 if let targetJob {
-                    Section("用于此 IPA") {
-                        Label(targetJob.name, systemImage: "doc.zipper").font(.headline)
-                        Text("保存后返回处理记录继续解密。可用性以该 IPA 的许可证校验为准。").font(.footnote).foregroundStyle(.secondary)
+                    Section(L10n.text("用于此 IPA")) {
+                        Label(L10n.text(targetJob.name), systemImage: "doc.zipper").font(.headline)
+                        Text(L10n.text("保存后返回处理记录继续解密。可用性以该 IPA 的许可证校验为准。")).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 if groups.isEmpty {
-                    Section("获取凭据") {
-                        Text("在 Mac 版连接越狱设备，提取后导出 credential.bin，再传到 iPhone；也可复制 32 位十六进制文本。")
+                    Section(L10n.text("获取凭据")) {
+                        Text(L10n.text("在 Mac 版连接越狱设备，提取后导出 credential.bin，再传到 iPhone；也可复制 32 位十六进制文本。"))
                             .font(.callout)
-                        Text("Mac 本机模型仅供 Mac 版使用，不能导入这里。").font(.footnote).foregroundStyle(.secondary)
+                        Text(L10n.text("Mac 本机模型仅供 Mac 版使用，不能导入这里。")).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 Section {
                     if groups.isEmpty || incomingFile != nil { importFields }
-                    else { DisclosureGroup("导入其他凭据", isExpanded: $showImport) { importFields } }
-                    if reading { ProgressView("正在读取并校验…") }
-                    if let status { Text(status).font(.footnote).foregroundStyle(failed ? Color.red : Color.secondary) }
-                } header: { Text("导入凭据") } footer: {
-                    Text("支持 16 字节 credential.bin 或 32 位十六进制文本。保存后自动按 IPA 许可证匹配，账户标签仅用于管理。")
+                    else { DisclosureGroup(L10n.text("导入其他凭据"), isExpanded: $showImport) { importFields } }
+                    if reading { ProgressView(L10n.text("正在读取并校验…")) }
+                    if let status { Text(L10n.text(status)).font(.footnote).foregroundStyle(failed ? Color.red : Color.secondary) }
+                } header: { Text(L10n.text("导入凭据")) } footer: {
+                    Text(L10n.text("支持 16 字节 credential.bin 或 32 位十六进制文本。保存后自动按 IPA 许可证匹配，账户标签仅用于管理。"))
                 }
                     if !groups.isEmpty, let onUse {
                         Section {
-                            Button(model.jobs.isEmpty ? "下载或导入 IPA" : "选择 IPA 解密", systemImage: "lock.open") { dismiss(); onUse() }
+                            Button(L10n.text(model.jobs.isEmpty ? "下载或导入 IPA" : "选择 IPA 解密"), systemImage: "lock.open") { dismiss(); onUse() }
                                 .disabled(reading || model.verifyingCredentials)
-                        } footer: { Text("已有原始 IPA 可继续解密；新下载或导入的 IPA 会自动尝试匹配凭据。") }
+                        } footer: { Text(L10n.text("已有原始 IPA 可继续解密；新下载或导入的 IPA 会自动尝试匹配凭据。")) }
                     }
                 Section {
-                    TextField("搜索名称、账户标签或指纹", text: $query)
-                    ForEach(visible) { group in
+                    TextField(L10n.text("搜索名称、账户标签或指纹"), text: $query)
+                    ForEach(visible) { group in LocalizedScope {
                         NavigationLink {
                             CredentialDetail(model: model, contentID: group.contentID)
                         } label: {
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(group.displayName).font(.headline)
-                                Text(group.owners.isEmpty ? "未绑定账户标签" : group.owners.joined(separator: "、")).font(.footnote).foregroundStyle(.secondary)
-                                Text(group.evidence.isEmpty ? "尚未校验本机 IPA" : "已校验 \(group.evidence.count) 条许可证")
+                                Text(group.records.contains(where: { $0.label?.isEmpty == false }) ? group.displayName : L10n.text(group.displayName)).font(.headline)
+                                Text(L10n.text(group.owners.isEmpty ? "未绑定账户标签" : group.owners.joined(separator: "、"))).font(.footnote).foregroundStyle(.secondary)
+                                Text(L10n.text(group.evidence.isEmpty ? "尚未校验本机 IPA" : "已校验 \(group.evidence.count) 条许可证"))
                                     .font(.caption).foregroundStyle(.secondary)
                             }.padding(.vertical, 3)
                         }
-                    }
-                    if groups.isEmpty { Text("导入后会在这里显示。").foregroundStyle(.secondary) }
-                    else if visible.isEmpty { Text("没有匹配的凭据。").foregroundStyle(.secondary) }
-                } header: { Text("已保存 \(groups.count) 份不同凭据") }
+                     }}
+                    if groups.isEmpty { Text(L10n.text("导入后会在这里显示。")).foregroundStyle(.secondary) }
+                    else if visible.isEmpty { Text(L10n.text("没有匹配的凭据。")).foregroundStyle(.secondary) }
+                } header: { Text(L10n.format("已保存 {0} 份不同凭据", [L10n.value(groups.count)])) }
                 if !groups.isEmpty {
                     Section {
-                        Button(model.verifyingCredentials ? "正在校验…" : "校验全部凭据与本机 IPA", systemImage: "checkmark.shield") { verifyAll() }
+                        Button(L10n.text(model.verifyingCredentials ? "正在校验…" : "校验全部凭据与本机 IPA"), systemImage: "checkmark.shield") { verifyAll() }
                             .disabled(reading || model.verifyingCredentials)
-                    } footer: { Text("只读取已下载或导入的原始 IPA，在本机验证许可证，不会上传凭据。") }
+                    } footer: { Text(L10n.text("只读取已下载或导入的原始 IPA，在本机验证许可证，不会上传凭据。")) }
                 }
             }
-            .navigationTitle("FairPlay 凭据").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("完成") { dismiss() } } }
+            .navigationTitle(L10n.text("FairPlay 凭据")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.text("完成")) { dismiss() } } }
         }
         .tint(Color(uiColor: .systemBlue))
         .nativeFileImporter(isPresented: $importing) { url in
@@ -1238,27 +1245,27 @@ private struct SharedIPA: UIViewControllerRepresentable {
     }
     private var importFields: some View {
         Group {
-                    Picker("账户标签", selection: $owner) {
-                        Text("未绑定").tag(nil as String?)
-                        if let owner, !model.credentialOwners.contains(owner) { Text(owner).tag(Optional(owner)) }
-                        ForEach(model.credentialOwners, id: \.self) { Text($0).tag(Optional($0)) }
+                    Picker(L10n.text("账户标签"), selection: $owner) {
+                        Text(L10n.text("未绑定")).tag(nil as String?)
+                        if let owner, !model.credentialOwners.contains(owner) { Text(L10n.text(owner)).tag(Optional(owner)) }
+                        ForEach(model.credentialOwners, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem)).tag(Optional(localizedItem))  }}
                     }
                     if let incomingFile {
-                        Text("已收到文件：\(incomingFile.lastPathComponent)").font(.footnote)
-                        Button("导入收到的凭据", systemImage: "key") { importCredential(incomingFile) }
+                        Text(L10n.format("已收到文件：{0}", [String(describing: incomingFile.lastPathComponent)])).font(.footnote)
+                        Button(L10n.text("导入收到的凭据"), systemImage: "key") { importCredential(incomingFile) }
                             .disabled(reading || importedFile == incomingFile)
                     }
-                    Button("选择 credential.bin", systemImage: "doc.badge.plus") { importing = true }
+                    Button(L10n.text("选择 credential.bin"), systemImage: "doc.badge.plus") { importing = true }
                         .disabled(reading || importing)
                     HStack {
                         Group {
-                            if revealHex { TextField("32 位十六进制凭据", text: $hex) }
-                            else { SecureField("32 位十六进制凭据", text: $hex) }
+                            if revealHex { TextField(L10n.text("32 位十六进制凭据"), text: $hex) }
+                            else { SecureField(L10n.text("32 位十六进制凭据"), text: $hex) }
                         }.textInputAutocapitalization(.never).autocorrectionDisabled()
                         Button { revealHex.toggle() } label: { Image(systemName: revealHex ? "eye.slash" : "eye") }
-                            .accessibilityLabel(revealHex ? "隐藏十六进制" : "显示十六进制")
+                            .accessibilityLabel(L10n.text(revealHex ? "隐藏十六进制" : "显示十六进制"))
                     }
-                    Button("保存十六进制凭据") { importHex() }
+                    Button(L10n.text("保存十六进制凭据")) { importHex() }
                         .disabled(reading || hex.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
@@ -1311,6 +1318,7 @@ private struct SharedIPA: UIViewControllerRepresentable {
 }
 
 @MainActor private struct CredentialDetail: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     let contentID: String
     @Environment(\.dismiss) private var dismiss
@@ -1326,72 +1334,72 @@ private struct SharedIPA: UIViewControllerRepresentable {
     var body: some View {
         Form {
             if let group {
-                Section("凭据名称") {
-                    TextField("名称或备注", text: $name)
-                    Button("保存名称") { attempt { try model.renameCredential(group.id, label: name) } }
+                Section(L10n.text("凭据名称")) {
+                    TextField(L10n.text("名称或备注"), text: $name)
+                    Button(L10n.text("保存名称")) { attempt { try model.renameCredential(group.id, label: name) } }
                         .disabled(name == (group.records.first(where: { $0.label != nil })?.label ?? ""))
                 }
-                Section("凭据内容") {
+                Section(L10n.text("凭据内容")) {
                     HStack {
-                        Text(reveal ? group.records[0].hex : "••••••••••••••••••••••••••••••••")
+                        Text(L10n.text(reveal ? group.records[0].hex : "••••••••••••••••••••••••••••••••"))
                             .font(.footnote.monospaced()).textSelection(.enabled).lineLimit(2)
                         Spacer()
                         Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }
-                            .accessibilityLabel(reveal ? "隐藏凭据" : "显示凭据")
+                            .accessibilityLabel(L10n.text(reveal ? "隐藏凭据" : "显示凭据"))
                     }
-                    Button("复制十六进制", systemImage: "doc.on.doc") { UIPasteboard.general.string = group.records[0].hex; status = "已复制 32 位十六进制凭据。"; failed = false }
-                    Button("导出 credential.bin", systemImage: "square.and.arrow.up") { export(group.data) }
-                    LabeledContent("SHA-256 短指纹", value: group.fingerprint).font(.footnote.monospaced())
-                    Text("指纹用于识别内容，不是凭据本身。十六进制文本与 credential.bin 保存相同的 16 字节数据。").font(.footnote).foregroundStyle(.secondary)
+                    Button(L10n.text("复制十六进制"), systemImage: "doc.on.doc") { UIPasteboard.general.string = group.records[0].hex; status = "已复制 32 位十六进制凭据。"; failed = false }
+                    Button(L10n.text("导出 credential.bin"), systemImage: "square.and.arrow.up") { export(group.data) }
+                    LabeledContent(L10n.text("SHA-256 短指纹"), value: L10n.text(group.fingerprint)).font(.footnote.monospaced())
+                    Text(L10n.text("指纹用于识别内容，不是凭据本身。十六进制文本与 credential.bin 保存相同的 16 字节数据。")).font(.footnote).foregroundStyle(.secondary)
                 }
                 Section {
-                    ForEach(group.records) { record in
+                    ForEach(group.records) { record in LocalizedScope {
                         Menu {
-                            Button("设为未绑定") { attempt { try model.moveCredential(record.id, to: nil) } }
-                            ForEach(model.credentialOwners, id: \.self) { owner in
-                                Button(owner) { attempt { try model.moveCredential(record.id, to: owner) } }
-                            }
-                        } label: { LabeledContent("账户标签", value: record.owner ?? "未绑定") }
-                    }
+                            Button(L10n.text("设为未绑定")) { attempt { try model.moveCredential(record.id, to: nil) } }
+                            ForEach(model.credentialOwners, id: \.self) { owner in LocalizedScope {
+                                Button(L10n.text(owner)) { attempt { try model.moveCredential(record.id, to: owner) } }
+                             }}
+                        } label: { LabeledContent(L10n.text("账户标签"), value: L10n.text(record.owner ?? "未绑定")) }
+                     }}
                     if !model.credentialOwners.isEmpty {
-                        Menu("添加账户标签", systemImage: "person.badge.plus") {
-                            ForEach(model.credentialOwners, id: \.self) { owner in
-                                Button(owner) { attempt { try model.addCredential(group.data, owner: owner, origin: "手动账户标签") } }
-                            }
+                        Menu(L10n.text("添加账户标签"), systemImage: "person.badge.plus") {
+                            ForEach(model.credentialOwners, id: \.self) { owner in LocalizedScope {
+                                Button(L10n.text(owner)) { attempt { try model.addCredential(group.data, owner: owner, origin: "手动账户标签") } }
+                             }}
                         }
                     }
-                } header: { Text("账户标签") } footer: { Text("标签是手动管理信息，不能仅从凭据反查 Apple ID 邮箱。下载任务账户和实际许可证匹配结果见下方。") }
-                Section("来源信息") {
-                    ForEach(group.origins, id: \.self) { Text($0).font(.footnote) }
-                    if group.origins.isEmpty { Text("旧版凭据未记录导入来源。").foregroundStyle(.secondary) }
-                    if let date = group.records.compactMap(\.addedAt).min() { LabeledContent("首次添加", value: date.formatted(date: .abbreviated, time: .shortened)) }
+                } header: { Text(L10n.text("账户标签")) } footer: { Text(L10n.text("标签是手动管理信息，不能仅从凭据反查 Apple ID 邮箱。下载任务账户和实际许可证匹配结果见下方。")) }
+                Section(L10n.text("来源信息")) {
+                    ForEach(group.origins, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem)).font(.footnote)  }}
+                    if group.origins.isEmpty { Text(L10n.text("旧版凭据未记录导入来源。")).foregroundStyle(.secondary) }
+                    if let date = group.records.compactMap(\.addedAt).min() { LabeledContent(L10n.text("首次添加"), value: L10n.text(date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute().locale(L10n.locale)))) }
                 }
                 Section {
-                    Button(model.verifyingCredentials ? "正在校验…" : "校验本机 IPA", systemImage: "checkmark.shield") { verify(group.data) }
+                    Button(L10n.text(model.verifyingCredentials ? "正在校验…" : "校验本机 IPA"), systemImage: "checkmark.shield") { verify(group.data) }
                         .disabled(model.verifyingCredentials)
-                    if group.evidence.isEmpty { Text("尚未记录匹配许可证。可先下载或导入原始 IPA，再进行校验。").foregroundStyle(.secondary) }
-                    ForEach(Array(group.evidence.enumerated()), id: \.offset) { _, proof in
+                    if group.evidence.isEmpty { Text(L10n.text("尚未记录匹配许可证。可先下载或导入原始 IPA，再进行校验。")).foregroundStyle(.secondary) }
+                    ForEach(Array(group.evidence.enumerated()), id: \.offset) { _, proof in LocalizedScope {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(proof.appName).font(.headline)
                             if !proof.bundleID.isEmpty { Text(proof.bundleID).font(.caption).foregroundStyle(.secondary) }
-                            Text("user " + proof.user + " / key " + proof.key).font(.caption.monospaced())
-                            if let source = proof.sourceName { Text("来源 IPA：" + source).font(.caption) }
-                            if let owner = proof.downloadOwner { Text("下载任务账户：" + owner).font(.caption) }
-                            else { Text("下载账户未确认").font(.caption).foregroundStyle(.secondary) }
-                            if let date = proof.verifiedAt { Text(date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary) }
+                            Text(L10n.text("user ") + L10n.text(proof.user) + L10n.text(" / key ") + L10n.text(proof.key)).font(.caption.monospaced())
+                            if let source = proof.sourceName { Text(L10n.text("来源 IPA：") + L10n.text(source)).font(.caption) }
+                            if let owner = proof.downloadOwner { Text(L10n.text("下载任务账户：") + L10n.text(owner)).font(.caption) }
+                            else { Text(L10n.text("下载账户未确认")).font(.caption).foregroundStyle(.secondary) }
+                            if let date = proof.verifiedAt { Text(L10n.text(date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute().locale(L10n.locale)))).font(.caption).foregroundStyle(.secondary) }
                         }.padding(.vertical, 3)
-                    }
-                } header: { Text("许可证校验记录") } footer: { Text("记录证明该凭据可解开对应 IPA 的许可证。账户标签和校验证据分开展示；旧标签不会自动变为已验证。") }
-                if let status { Section { Text(status).font(.footnote).foregroundStyle(failed ? Color.red : Color.secondary) } }
-                Section { Button("删除此凭据及全部账户标签", role: .destructive) { deleting = true } }
-            } else { Text("此凭据已移除。") }
+                     }}
+                } header: { Text(L10n.text("许可证校验记录")) } footer: { Text(L10n.text("记录证明该凭据可解开对应 IPA 的许可证。账户标签和校验证据分开展示；旧标签不会自动变为已验证。")) }
+                if let status { Section { Text(L10n.text(status)).font(.footnote).foregroundStyle(failed ? Color.red : Color.secondary) } }
+                Section { Button(L10n.text("删除此凭据及全部账户标签"), role: .destructive) { deleting = true } }
+            } else { Text(L10n.text("此凭据已移除。")) }
         }
-        .navigationTitle("凭据详情").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(L10n.text("凭据详情")).navigationBarTitleDisplayMode(.inline)
         .onAppear { name = group?.records.first(where: { $0.label != nil })?.label ?? "" }
         .onDisappear { reveal = false }
-        .confirmationDialog("删除此凭据及全部账户标签？", isPresented: $deleting, titleVisibility: .visible) {
-            if let group { Button("删除凭据", role: .destructive) { do { try model.removeCredentialContent(group.data); dismiss() } catch { status = model.friendly(error); failed = true } } }
-            Button("取消", role: .cancel) { }
+        .confirmationDialog(L10n.text("删除此凭据及全部账户标签？"), isPresented: $deleting, titleVisibility: .visible) {
+            if let group { Button(L10n.text("删除凭据"), role: .destructive) { do { try model.removeCredentialContent(group.data); dismiss() } catch { status = model.friendly(error); failed = true } } }
+            Button(L10n.text("取消"), role: .cancel) { }
         }
         .sheet(item: $sharing, onDismiss: clearExport) { SharedIPA(file: $0.url) }
     }
@@ -1420,6 +1428,7 @@ private struct SharedIPA: UIViewControllerRepresentable {
 }
 
 @MainActor private struct RegionPicker: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -1430,16 +1439,16 @@ private struct SharedIPA: UIViewControllerRepresentable {
                 Section {
                     row("自动 · " + Storefronts.name(model.automaticCountry), code: "")
                 } footer: {
-                    Text("优先使用已登录账户的 App Store 地区。")
+                    Text(L10n.text("优先使用已登录账户的 App Store 地区。"))
                 }
             }
             ForEach(Storefronts.regions.filter {
                 query.isEmpty || Storefronts.name($0).localizedStandardContains(query) || $0.uppercased() == query.uppercased()
-            }, id: \.self) { code in
+            }, id: \.self) { code in LocalizedScope {
                 row(Storefronts.name(code) + " · " + code.uppercased(), code: code)
-            }
+             }}
         }
-        .navigationTitle("搜索地区")
+        .navigationTitle(L10n.text("搜索地区"))
         .searchable(text: $query, prompt: "搜索国家或地区")
     }
 
@@ -1449,7 +1458,7 @@ private struct SharedIPA: UIViewControllerRepresentable {
             dismiss()
         } label: {
             HStack {
-                Text(title).foregroundStyle(.primary)
+                Text(L10n.text(title)).foregroundStyle(.primary)
                 Spacer()
                 if model.region == code { Image(systemName: "checkmark") }
             }
@@ -1458,6 +1467,7 @@ private struct SharedIPA: UIViewControllerRepresentable {
 }
 
 @MainActor private struct VersionPicker: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     @Environment(\.dismiss) private var dismiss
     let app: AppResult
@@ -1483,42 +1493,42 @@ private struct SharedIPA: UIViewControllerRepresentable {
                 Section {
                     AppListingLabel(app: app)
                 }
-                if loading { ProgressView("正在读取 Apple 提供的版本…") }
+                if loading { ProgressView(L10n.text("正在读取 Apple 提供的版本…")) }
                 if let message {
-                    Text(message).foregroundStyle(.secondary)
-                    Button("重试") { Task { await load() } }.disabled(loading)
+                    Text(L10n.text(message)).foregroundStyle(.secondary)
+                    Button(L10n.text("重试")) { Task { await load() } }.disabled(loading)
                 }
-                Section("指定版本") {
-                    TextField("输入版本 ID（可选）", text: $manual).keyboardType(.numberPad)
-                    if !manual.isEmpty && downloadID == nil { Text("版本 ID 只能包含数字。").font(.caption).foregroundStyle(.red) }
+                Section(L10n.text("指定版本")) {
+                    TextField(L10n.text("输入版本 ID（可选）"), text: $manual).keyboardType(.numberPad)
+                    if !manual.isEmpty && downloadID == nil { Text(L10n.text("版本 ID 只能包含数字。")).font(.caption).foregroundStyle(.red) }
                 }
                 if let versions, !versions.ids.isEmpty {
                     Section {
-                        ForEach(filtered, id: \.self) { version in
+                        ForEach(filtered, id: \.self) { version in LocalizedScope {
                             Button { selection = version } label: {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 4) {
                                         if let name = names[version] { Text(name).font(.headline) }
-                                        Text("版本 ID \(version)").font(.subheadline.monospacedDigit())
-                                        if version == versions.latest { Text("最新版").font(.caption).foregroundStyle(.secondary) }
+                                        Text(L10n.format("版本 ID {0}", [L10n.value(version)])).font(.subheadline.monospacedDigit())
+                                        if version == versions.latest { Text(L10n.text("最新版")).font(.caption).foregroundStyle(.secondary) }
                                     }.foregroundStyle(.primary)
                                     Spacer()
                                     if version == readingVersion { ProgressView().controlSize(.small) }
                                     if version == selection { Image(systemName: "checkmark.circle.fill") }
                                 }
                             }
-                        }
-                    } header: { Text("选择版本") } footer: { Text("点选版本可读取版本号。") }
+                         }}
+                    } header: { Text(L10n.text("选择版本")) } footer: { Text(L10n.text("点选版本可读取版本号。")) }
                 }
             }
             .searchable(text: $query, prompt: "筛选版本号或版本 ID")
-            .navigationTitle("历史版本").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { dismiss() } } }
+            .navigationTitle(L10n.text("历史版本")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.text("关闭")) { dismiss() } } }
             .safeAreaInset(edge: .bottom) {
                 Button {
                     if let downloadID { download(downloadID) }
                 } label: {
-                    Text("下载所选版本").frame(maxWidth: .infinity)
+                    Text(L10n.text("下载所选版本")).frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).disabled(downloadID == nil)
                     .padding().background(.regularMaterial)
             }
@@ -1554,6 +1564,7 @@ private struct SharedIPA: UIViewControllerRepresentable {
 }
 
 @MainActor private struct WebShareSheet: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     let file: URL
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -1567,30 +1578,30 @@ private struct SharedIPA: UIViewControllerRepresentable {
             Form {
                 Section {
                     Text(file.lastPathComponent).font(.headline)
-                    Text("让另一台设备连接同一局域网，然后在浏览器打开下载地址。下载时请让 IPA 解密 留在前台。")
+                    Text(L10n.text("让另一台设备连接同一局域网，然后在浏览器打开下载地址。下载时请让 IPA 解密 留在前台。"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let link {
-                    Section("下载地址") {
-                        Text(link.absoluteString).font(.footnote.monospaced()).textSelection(.enabled)
-                        Button(copied ? "已复制" : "复制地址", systemImage: "doc.on.doc") {
+                    Section(L10n.text("下载地址")) {
+                        Text(L10n.text(link.absoluteString)).font(.footnote.monospaced()).textSelection(.enabled)
+                        Button(L10n.text(copied ? "已复制" : "复制地址"), systemImage: "doc.on.doc") {
                             UIPasteboard.general.string = link.absoluteString
                             copied = true
                         }
-                        ShareLink(item: link) { Label("发送地址", systemImage: "square.and.arrow.up") }
+                        ShareLink(item: link) { Label(L10n.text("发送地址"), systemImage: "square.and.arrow.up") }
                     }
                 } else if server != nil {
-                    ProgressView("正在开启网页下载…")
+                    ProgressView(L10n.text("正在开启网页下载…"))
                 }
-                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                if let message { Text(L10n.text(message)).font(.footnote).foregroundStyle(.secondary) }
                 if server == nil {
-                    Button("开启网页下载", systemImage: "wifi") { start() }
+                    Button(L10n.text("开启网页下载"), systemImage: "wifi") { start() }
                 } else {
-                    Button("停止网页下载", role: .destructive) { stop() }
+                    Button(L10n.text("停止网页下载"), role: .destructive) { stop() }
                 }
             }
-            .navigationTitle("网页下载").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { dismiss() } } }
+            .navigationTitle(L10n.text("网页下载")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.text("关闭")) { dismiss() } } }
         }
         .tint(Color(uiColor: .systemBlue))
         .onDisappear { stop() }

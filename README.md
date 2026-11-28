@@ -19,12 +19,16 @@ See the [credential guide](docs/en/CREDENTIALS.md) for setup and compatibility.
 
 | Platform | App version | Download | Requirements |
 | --- | --- | --- | --- |
-| macOS | **1.1.0** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.0/IPA-Decrypt-macOS-1.1.0-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | **1.0.6** | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.2/IPA-Decrypt-iOS-1.0.6-unsigned.ipa) | iOS 16+ · valid signing required |
+| macOS | **1.2.0** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-macOS-1.2.0-arm64.dmg) | Apple Silicon · macOS 15+ |
+| iOS | **1.1.0** | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-iOS-1.1.0-unsigned.ipa) | iOS 16+ · valid signing required |
 
 [All releases and checksums](https://github.com/Re13orn/IPA-Decrypt/releases) · [Installation guide](docs/en/INSTALLATION.md)
 
-Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently; Mac 1.1.0 is available under `v1.1.0`, and iOS 1.0.6 under `v1.1.2`.
+Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently. Release `v1.2.0` includes macOS 1.2.0 and iOS 1.1.0.
+
+## Interface language
+
+Both apps support **English**, **Simplified Chinese**, and **System Default**. On Mac, open **Settings (⌘,)**; on iOS, open **Apple Account → Interface Language**. The interface updates immediately and remembers your choice. Reopen the app to update system menus and dialogs. Store region and account selection remain independent.
 
 ## Screenshots
 

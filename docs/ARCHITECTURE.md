@@ -3,6 +3,7 @@
 | 层 | iOS | macOS |
 | --- | --- | --- |
 | 界面 | SwiftUI + 系统文件选择器 | SwiftUI / AppKit，侧栏和账户窗口 |
+| 界面语言 | 共享英文目录 + 本地化展示层；偏好独立于商店地区 | 同一目录与偏好逻辑；原生设置入口 |
 | 应用状态 | App/LocalLab.swift / StoreSessionRecovery.swift | App/LocalLab.swift / StoreSessionRecovery.swift |
 | App Store | Go ipatool C bridge + 原生依赖 | 同类 Go bridge，独立 macOS 静态库 |
 | TestFlight | NativeStoreLogin / WebKit runtime + AppleAuth | 现有 Mac 可用登录逻辑；没有用 Mac Store 自动恢复替换 TF |

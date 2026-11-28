@@ -23,15 +23,29 @@ class InstallationBundleTests(unittest.TestCase):
   return installation.inspect(app,platform,proof_lock=self.proof)
  def make_bundle(self,root):
   app=root/'Fixture.app';contents=app/'Contents';(contents/'MacOS').mkdir(parents=True);r=contents/'Resources';runtime=r/'NativeStoreRuntime';runtime.mkdir(parents=True)
-  (contents/'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable':'Fixture','LSMinimumSystemVersion':'15.0','CFBundleShortVersionString':'1.0'}));shutil.copyfile(self.main,contents/'MacOS/Fixture');(contents/'MacOS/Fixture').chmod(0o755)
+  (contents/'Info.plist').write_bytes(plistlib.dumps({'CFBundleExecutable':'Fixture','LSMinimumSystemVersion':'15.0','CFBundleShortVersionString':'1.0','CFBundleLocalizations':['en','zh-Hans']}));shutil.copyfile(self.main,contents/'MacOS/Fixture');(contents/'MacOS/Fixture').chmod(0o755)
   data=b'fixture';(runtime/'sap.wasm').write_bytes(data);(runtime/'PROVENANCE.json').write_text(json.dumps({'sha256':{'sap.wasm':hashlib.sha256(data).hexdigest()}}))
   for name in ['index.html','ipalab.mjs']:(runtime/name).write_text('fixture')
+  for language in ['en','zh-Hans']:
+   strings=r/(language+'.lproj')/'InfoPlist.strings';strings.parent.mkdir()
+   strings.write_bytes(plistlib.dumps({'CFBundleDisplayName':'Fixture','NSLocalNetworkUsageDescription':'Share selected files.'}))
+  (r/'Localization').mkdir();(r/'Localization/en.json').write_text(json.dumps({'继续':'Continue'}))
   (r/'Storefronts.plist').write_bytes(plistlib.dumps({'143441':'us'}))
   names=['Python/bin/python3','Extractor/host.py','Extractor/license_plan.py','Extractor/askpass','bin/idevice_id','bin/ideviceinfo','bin/iproxy','bin/unfairplay']+['Extractor/bundle/'+x for x in ['credential.ios','driver.ios','trigger.ios','arcade-capture.ios','static-key-table.bin','core4-word-table.bin']]
   for name in names:
    file=r/name;file.parent.mkdir(parents=True,exist_ok=True);file.write_text('fixture');file.chmod(0o755)
   proof=r/'StoreRuntime/unicorn.whl';proof.parent.mkdir();shutil.copyfile(self.proof_archive,proof)
   return app
+ def test_missing_or_invalid_localization_rejected(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   app=self.make_bundle(Path(tmp));catalog=app/'Contents/Resources/Localization/en.json';catalog.unlink()
+   with self.assertRaisesRegex(installation.InvalidBundle,'Missing English localization'):self.inspect(app,'macos')
+   catalog.write_text('{}')
+   with self.assertRaisesRegex(installation.InvalidBundle,'Invalid English localization'):self.inspect(app,'macos')
+ def test_missing_localized_system_information_rejected(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   app=self.make_bundle(Path(tmp));(app/'Contents/Resources/en.lproj/InfoPlist.strings').unlink()
+   with self.assertRaisesRegex(installation.InvalidBundle,'Missing localized system information'):self.inspect(app,'macos')
  def test_missing_or_changed_proof_engine_rejected(self):
   with tempfile.TemporaryDirectory() as tmp:
    app=self.make_bundle(Path(tmp));proof=app/'Contents/Resources/StoreRuntime/unicorn.whl';proof.unlink()

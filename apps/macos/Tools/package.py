@@ -22,6 +22,9 @@ STAGE = OUTPUT / 'IPA 解密.building.app'
 if STAGE.exists(): shutil.rmtree(STAGE)
 contents = STAGE / 'Contents'; resources = contents / 'Resources'; frameworks = contents / 'Frameworks'; macos = contents / 'MacOS'
 macos.mkdir(parents=True); frameworks.mkdir(); shutil.copytree(BASE / 'Resources', resources, ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '.DS_Store', 'build', '.build'))
+shutil.copytree(ROOT / "apps/shared/Localization", resources / "Localization")
+for language in (ROOT / "apps/shared/LocalizedInfo").iterdir():
+    shutil.copytree(language, resources / language.name)
 # Keep the upstream wheel intact: modifying/signing its dylib changes the hash
 # expected by ipatool. The app verifies and installs the original bytes locally.
 unicorn_lock = json.loads((ROOT / 'dependencies/unicorn-macos-arm64.lock.json').read_text())
@@ -85,7 +88,7 @@ while queue:
         relative = os.path.relpath(dest, binary.parent)
         subprocess.run(['install_name_tool','-change',dependency,'@loader_path/' + relative,str(binary)], check=True)
 
-info = dict(CFBundleExecutable='IPADecryptMac', CFBundleIdentifier='local.ipadecrypt.mac', CFBundleName='IPA 解密', CFBundleDisplayName='IPA 解密', CFBundlePackageType='APPL', CFBundleIconFile='AppIcon', CFBundleShortVersionString='1.1.0', CFBundleVersion='11', LSMinimumSystemVersion='15.0', NSHighResolutionCapable=True, LSMultipleInstancesProhibited=True, NSPrincipalClass='NSApplication', NSLocalNetworkUsageDescription='允许局域网设备下载你主动分享的 IPA。', NSAppTransportSecurity=dict(NSAllowsLocalNetworking=True), CFBundleDocumentTypes=[dict(CFBundleTypeName='IPA 与 FairPlay 凭据',CFBundleTypeRole='Viewer',LSHandlerRank='Alternate',LSItemContentTypes=['public.data'])])
+info = dict(CFBundleExecutable='IPADecryptMac', CFBundleIdentifier='local.ipadecrypt.mac', CFBundleName='IPA 解密', CFBundleDisplayName='IPA 解密', CFBundlePackageType='APPL', CFBundleLocalizations=['en', 'zh-Hans'], CFBundleIconFile='AppIcon', CFBundleShortVersionString='1.2.0', CFBundleVersion='12', LSMinimumSystemVersion='15.0', NSHighResolutionCapable=True, LSMultipleInstancesProhibited=True, NSPrincipalClass='NSApplication', NSLocalNetworkUsageDescription='允许局域网设备下载你主动分享的 IPA。', NSAppTransportSecurity=dict(NSAllowsLocalNetworking=True), CFBundleDocumentTypes=[dict(CFBundleTypeName='IPA 与 FairPlay 凭据',CFBundleTypeRole='Viewer',LSHandlerRank='Alternate',LSItemContentTypes=['public.data'])])
 (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
 with tarfile.open(ROOT / 'apps/ios/Tools/ipatool/unicorn/unicorn-2.1.4.tgz') as source:
     for name in ['COPYING', 'COPYING.LGPL2', 'COPYING_GLIB', 'qemu/COPYING', 'qemu/COPYING.LIB', 'qemu/LICENSE']:

@@ -1,0 +1,53 @@
+{
+  "release": "v1.2.0",
+  "status": "candidate; final GUI restart checks pending Mac unlock",
+  "macos": {
+    "version": "1.2.0",
+    "build": "12",
+    "release_build": "passed",
+    "packaged_resource_check": "passed",
+    "smoke": {
+      "signature_after_execution": "passed",
+      "system": "26.4.1",
+      "architecture": "arm64",
+      "launch": "passed",
+      "store_proof_empty_cache_offline": "passed",
+      "python_crypto": "passed",
+      "extractor_cli": "passed",
+      "usb_helpers": "passed",
+      "enrollment_helper": "passed",
+      "scope": "Packaged app startup and offline helper checks; no Apple account, download, device SSH or decryption acceptance"
+    },
+    "ui": {
+      "profile": "isolated; no Apple account",
+      "live_english_switch": "passed; sidebar rows, credentials and extraction labels updated",
+      "system_fallback": "passed; Chinese system language restored",
+      "search_and_store_region_preserved": "passed",
+      "restart_and_native_menu_language": "pending locked Mac"
+    }
+  },
+  "ios": {
+    "version": "1.1.0",
+    "build": "8",
+    "device_release_build_and_package": "passed",
+    "simulator_debug_build": "passed; iOS 26.3",
+    "ui": "Earlier preview verified Chinese/English switching, retained form/search inputs and unchanged region. Final binary installed in isolated simulator profile; restart GUI check pending Mac unlock."
+  },
+  "localization": {
+    "catalog_entries": 923,
+    "coverage": "passed; both platforms",
+    "placeholders_and_dynamic_templates": "passed",
+    "preference_restore_in_separate_process": "passed",
+    "per_app_native_override_and_global_language_isolation": "passed",
+    "packaged_localized_system_information": "passed"
+  },
+  "checks": {
+    "offline_synthetic_suite": "passed",
+    "installation_bundle_rejection_tests": 9,
+    "release_source_dependency_and_bundle_checks": "passed"
+  },
+  "limits": [
+    "No real Apple account, device SSH, download, or decryption acceptance in this localization validation.",
+    "Final GUI restart checks are pending; candidate is not yet publicly released."
+  ]
+}

@@ -126,11 +126,11 @@ final class LANShareServer {
         switch parts[1] {
         case path:
             let page = """
-            <!doctype html><html lang="zh-CN"><meta charset="utf-8">
+            <!doctype html><html lang="\(L10n.locale.language.languageCode?.identifier ?? "en")"><meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1">
-            <title>IPA 解密 下载</title>
+            <title>\(L10n.text("IPA 解密 下载"))</title>
             <style>body{font:1rem system-ui;margin:10vh auto;padding:0 1.5rem;max-width:30rem;color:#211c40}a{display:inline-block;padding:.85rem 1.2rem;background:#5042bd;color:white;border-radius:.6rem;text-decoration:none}</style>
-            <h1>IPA 解密</h1><p>从 iPhone 下载解密后的 IPA。</p><a href="\(path)/ipa">下载 IPA</a></html>
+            <h1>\(L10n.text("IPA 解密"))</h1><p>\(L10n.text("从 iPhone 下载解密后的 IPA。"))</p><a href="\(path)/ipa">\(L10n.text("下载 IPA"))</a></html>
             """
             respond(connection, status: "200 OK", headers: "Content-Type: text/html; charset=utf-8\r\n",
                     data: Data(page.utf8), head: head)

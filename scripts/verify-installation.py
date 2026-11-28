@@ -24,6 +24,19 @@ def inspect(app,platform,*,proof_lock=None):
   require(hashlib.sha256((runtime/name).read_bytes()).hexdigest()==digest,'Changed runtime: '+name)
  for name in ['index.html','ipalab.mjs']:require((runtime/name).is_file(),'Missing runtime entry: '+name)
  require(bool(plistlib.loads((resources/'Storefronts.plist').read_bytes())),'Storefront list empty')
+ require({'en','zh-Hans'}.issubset(set(info.get('CFBundleLocalizations',[]))),'Missing declared interface languages')
+ for language in ['en','zh-Hans']:
+  strings=resources/(language+'.lproj')/'InfoPlist.strings'
+  require(strings.is_file(),'Missing localized system information: '+language)
+  try:localized_info=plistlib.loads(strings.read_bytes())
+  except (ValueError,plistlib.InvalidFileException):raise InvalidBundle('Invalid localized system information: '+language)
+  require(all(isinstance(localized_info.get(k),str) and localized_info[k] for k in ['CFBundleDisplayName','NSLocalNetworkUsageDescription']),'Incomplete localized system information: '+language)
+ catalog=resources/'Localization/en.json'
+ require(catalog.is_file(),'Missing English localization catalog')
+ try:translations=json.loads(catalog.read_text())
+ except (ValueError,UnicodeError):raise InvalidBundle('Invalid English localization catalog')
+ require(isinstance(translations,dict) and translations.get('继续')=='Continue','Invalid English localization catalog')
+ require(all(isinstance(k,str) and isinstance(v,str) and v for k,v in translations.items()),'Invalid translation entry')
  private={'accounts-v2.json','credentials-v2.json','accounts.json','credentials.json','jobs.json','processing-queue.json','passwords.json','beta.session','ipatool-state','ipatool-hardware'}
  for path in app.rglob('*'):
   require(path.name not in private,'User state included in app: '+path.name)

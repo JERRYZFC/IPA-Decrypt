@@ -37,6 +37,7 @@ enum ExtractorProcess {
 }
 
 @MainActor struct CredentialExtractionView: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     let viewCredential: (UUID) -> Void
     let useCredentials: () -> Void
@@ -85,177 +86,177 @@ enum ExtractorProcess {
     var body: some View {
         Form {
             Section {
-                Label("从越狱设备提取凭据", systemImage: "iphone.and.arrow.forward").font(.title2.bold())
-                Text("连接已越狱设备并测试 SSH，再点“全部提取并去重”。设备上需安装 App Store App。").foregroundStyle(.secondary)
+                Label(L10n.text("从越狱设备提取凭据"), systemImage: "iphone.and.arrow.forward").font(.title2.bold())
+                Text(L10n.text("连接已越狱设备并测试 SSH，再点“全部提取并去重”。设备上需安装 App Store App。")).foregroundStyle(.secondary)
             }
             Section {
-                DisclosureGroup("连接要求") {
-                    Text("设备需已越狱并开启 SSH。USB 连接仍需 SSH 认证；也可使用 IP 地址连接。")
-                    Text("设备上需安装 App Store App。提取期间会临时运行关联应用，完成后清理临时文件。")
+                DisclosureGroup(L10n.text("连接要求")) {
+                    Text(L10n.text("设备需已越狱并开启 SSH。USB 连接仍需 SSH 认证；也可使用 IP 地址连接。"))
+                    Text(L10n.text("设备上需安装 App Store App。提取期间会临时运行关联应用，完成后清理临时文件。"))
                 }.font(.callout).foregroundStyle(.secondary)
             }
-            Section("1. 连接越狱设备") {
-                Picker("连接", selection: $mode) {
-                    Text("USB 设备").tag("usb")
-                    Text("IP / 主机名").tag("network")
+            Section(L10n.text("1. 连接越狱设备")) {
+                Picker(L10n.text("连接"), selection: $mode) {
+                    Text(L10n.text("USB 设备")).tag("usb")
+                    Text(L10n.text("IP / 主机名")).tag("network")
                 }.pickerStyle(.segmented)
                 if mode == "usb" {
                     HStack {
-                        Picker("已连接设备", selection: $selected) {
-                            Text(devices.isEmpty ? "未检测到 USB 设备" : "请选择设备").tag("")
-                            ForEach(devices) { Text($0.name + " · iOS " + $0.version).tag($0.id) }
+                        Picker(L10n.text("已连接设备"), selection: $selected) {
+                            Text(L10n.text(devices.isEmpty ? "未检测到 USB 设备" : "请选择设备")).tag("")
+                            ForEach(devices) { localizedItem in LocalizedScope { Text(localizedItem.name + L10n.text(" · iOS ") + L10n.text(localizedItem.version)).tag(localizedItem.id)  }}
                         }
-                        Button("刷新") { discover() }.disabled(discovering)
+                        Button(L10n.text("刷新")) { discover() }.disabled(discovering)
                     }
-                    if discovering { ProgressView("正在读取设备信息…") }
+                    if discovering { ProgressView(L10n.text("正在读取设备信息…")) }
                 } else {
-                    TextField("设备 IP 或主机名", text: $host, prompt: Text("192.168.1.100 或 iphone.local"))
-                    Text("Mac 与设备需能通过网络互通，无需 USB 连接或填写 UDID。").font(.caption).foregroundStyle(.secondary)
+                    TextField(L10n.text("设备 IP 或主机名"), text: $host, prompt: Text(L10n.text("192.168.1.100 或 iphone.local")))
+                    Text(L10n.text("Mac 与设备需能通过网络互通，无需 USB 连接或填写 UDID。")).font(.caption).foregroundStyle(.secondary)
                 }
-                TextField("设备 SSH 端口", text: $port).frame(maxWidth: 250)
-                Text("默认 22；部分设备使用 44。USB 方式会自动建立和关闭转发。").font(.caption).foregroundStyle(.secondary)
+                TextField(L10n.text("设备 SSH 端口"), text: $port).frame(maxWidth: 250)
+                Text(L10n.text("默认 22；部分设备使用 44。USB 方式会自动建立和关闭转发。")).font(.caption).foregroundStyle(.secondary)
             }.disabled(busy || testing)
-            Section("2. 测试连接") {
-                Toggle("自动尝试常见账户组合", isOn: $automaticAuthentication)
-                Text("开启后只尝试 root/alpine 与 mobile/123456；关闭后使用下方填写的信息。").font(.caption).foregroundStyle(.secondary)
-                TextField("SSH 用户名", text: $username)
+            Section(L10n.text("2. 测试连接")) {
+                Toggle(L10n.text("自动尝试常见账户组合"), isOn: $automaticAuthentication)
+                Text(L10n.text("开启后只尝试 root/alpine 与 mobile/123456；关闭后使用下方填写的信息。")).font(.caption).foregroundStyle(.secondary)
+                TextField(L10n.text("SSH 用户名"), text: $username)
                 HStack {
                     Group {
-                        if revealPassword { TextField("密码或私钥口令", text: $password) }
-                        else { SecureField("密码或私钥口令", text: $password) }
+                        if revealPassword { TextField(L10n.text("密码或私钥口令"), text: $password) }
+                        else { SecureField(L10n.text("密码或私钥口令"), text: $password) }
                     }
                     Button { revealPassword.toggle() } label: {
                         Image(systemName: revealPassword ? "eye.slash" : "eye")
-                    }.buttonStyle(.borderless).help(revealPassword ? "隐藏密码" : "显示密码")
+                    }.buttonStyle(.borderless).help(L10n.text(revealPassword ? "隐藏密码" : "显示密码"))
                 }
-                HStack { Text(privateKey?.lastPathComponent ?? "使用默认 SSH 密钥").foregroundStyle(.secondary); Spacer(); Button("选择私钥…") { privateKey = choose() }; if privateKey != nil { Button("清除") { privateKey = nil } } }
-                Picker("提权方式", selection: $elevation) {
-                    Text("自动（sudo → su）").tag("auto")
-                    Text("sudo").tag("sudo")
-                    Text("su（切换 root）").tag("su")
+                HStack { Text(L10n.text(privateKey?.lastPathComponent ?? "使用默认 SSH 密钥")).foregroundStyle(.secondary); Spacer(); Button(L10n.text("选择私钥…")) { privateKey = choose() }; if privateKey != nil { Button(L10n.text("清除")) { privateKey = nil } } }
+                Picker(L10n.text("提权方式"), selection: $elevation) {
+                    Text(L10n.text("自动（sudo → su）")).tag("auto")
+                    Text(L10n.text("sudo")).tag("sudo")
+                    Text(L10n.text("su（切换 root）")).tag("su")
                 }
                 if elevation != "sudo" {
                     HStack {
-                        Group { if revealRootPassword { TextField("root 密码（su，可选）", text: $rootPassword) } else { SecureField("root 密码（su，可选）", text: $rootPassword) } }
-                        Button { revealRootPassword.toggle() } label: { Image(systemName: revealRootPassword ? "eye.slash" : "eye") }.buttonStyle(.borderless).help("查看或隐藏 root 密码")
+                        Group { if revealRootPassword { TextField(L10n.text("root 密码（su，可选）"), text: $rootPassword) } else { SecureField(L10n.text("root 密码（su，可选）"), text: $rootPassword) } }
+                        Button { revealRootPassword.toggle() } label: { Image(systemName: revealRootPassword ? "eye.slash" : "eye") }.buttonStyle(.borderless).help(L10n.text("查看或隐藏 root 密码"))
                     }
-                    Text("sudo 验证当前 SSH 用户；su 验证 root。root 密码留空时仅尝试 SSH 密码，不额外猜测其他密码。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.text("sudo 验证当前 SSH 用户；su 验证 root。root 密码留空时仅尝试 SSH 密码，不额外猜测其他密码。")).font(.caption).foregroundStyle(.secondary)
                 }
-                Text("SSH 与 root 密码仅用于本次操作，不保存；设备身份记录按设备隔离。").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.text("SSH 与 root 密码仅用于本次操作，不保存；设备身份记录按设备隔离。")).font(.caption).foregroundStyle(.secondary)
                 HStack {
-                    Button(testing ? "正在测试…" : "测试连接", systemImage: "network") { testConnection() }
+                    Button(L10n.text(testing ? "正在测试…" : "测试连接"), systemImage: "network") { testConnection() }
                         .disabled(busy || testing || !validConnection)
-                    if tested == signature { Label("连接已验证", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                    if tested == signature { Label(L10n.text("连接已验证"), systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
                 }
             }.disabled(busy || testing)
             Section {
-                DisclosureGroup("为指定 IPA 匹配来源（可选）") {
-                Picker("目标 Apple ID", selection: $owner) {
-                    Text("未选择账户 / 外部 IPA").tag(nil as String?)
-                    ForEach(model.credentialOwners, id: \.self) { Text($0).tag(Optional($0)) }
+                DisclosureGroup(L10n.text("为指定 IPA 匹配来源（可选）")) {
+                Picker(L10n.text("目标 Apple ID"), selection: $owner) {
+                    Text(L10n.text("未选择账户 / 外部 IPA")).tag(nil as String?)
+                    ForEach(model.credentialOwners, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem)).tag(Optional(localizedItem))  }}
                 }
                 if !accountJobs.isEmpty {
-                    Picker("该账户下载的原始 IPA", selection: $targetJob) {
-                        Text("请选择 / 使用外部 IPA").tag(nil as UUID?)
-                        ForEach(accountJobs) { Text($0.name + ($0.version.map { " · " + $0 } ?? "")).tag(Optional($0.id)) }
+                    Picker(L10n.text("该账户下载的原始 IPA"), selection: $targetJob) {
+                        Text(L10n.text("请选择 / 使用外部 IPA")).tag(nil as UUID?)
+                        ForEach(accountJobs) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem.name + (localizedItem.version.map { " · " + $0 } ?? ""))).tag(Optional(localizedItem.id))  }}
                     }
                 } else {
-                    Text("该账户暂无本机原始 IPA。仍可选择手机上的许可证提取，结果保存为未绑定。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.text("该账户暂无本机原始 IPA。仍可选择手机上的许可证提取，结果保存为未绑定。")).font(.caption).foregroundStyle(.secondary)
                 }
                 HStack {
-                    Text(license?.lastPathComponent ?? "未选择目标 IPA（仍可扫描并提取设备许可证）").foregroundStyle(.secondary)
+                    Text(L10n.text(license?.lastPathComponent ?? "未选择目标 IPA（仍可扫描并提取设备许可证）")).foregroundStyle(.secondary)
                     Spacer()
-                    Button("选择外部 IPA…") { if let url = choose(ipa: true) { externalSource = true; targetJob = nil; inspect(url) } }
+                    Button(L10n.text("选择外部 IPA…")) { if let url = choose(ipa: true) { externalSource = true; targetJob = nil; inspect(url) } }
                 }
-                if inspecting { ProgressView("正在读取目标许可证…") }
+                if inspecting { ProgressView(L10n.text("正在读取目标许可证…")) }
                 if !choices.isEmpty {
-                    Picker("目标许可证", selection: $member) {
-                        ForEach(choices) { Text($0.member + " · user " + $0.user + " / key " + $0.key).tag($0.member) }
+                    Picker(L10n.text("目标许可证"), selection: $member) {
+                        ForEach(choices) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem.member) + L10n.text(" · user ") + L10n.text(localizedItem.user) + L10n.text(" / key ") + L10n.text(localizedItem.key)).tag(localizedItem.member)  }}
                     }
-                    Text("匹配此 IPA 的设备许可证会标为推荐；仍需你从设备列表中选择。").font(.caption).foregroundStyle(.secondary)
-                    Text(targetJob == nil ? "外部 IPA 的下载账户未知，结果保存为未绑定。" : "保存归属依据该任务的下载账户；不会用界面标签推测许可证账户。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.text("匹配此 IPA 的设备许可证会标为推荐；仍需你从设备列表中选择。")).font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.text(targetJob == nil ? "外部 IPA 的下载账户未知，结果保存为未绑定。" : "保存归属依据该任务的下载账户；不会用界面标签推测许可证账户。")).font(.caption).foregroundStyle(.secondary)
                 }
                 }
             }.disabled(busy || testing)
-            Section("3. 提取并保存") {
-                Text("全部提取会自动扫描、提取并合并相同内容；扫描许可证用于先查看来源。已确认的凭据会自动保存。").font(.caption).foregroundStyle(.secondary)
+            Section(L10n.text("3. 提取并保存")) {
+                Text(L10n.text("全部提取会自动扫描、提取并合并相同内容；扫描许可证用于先查看来源。已确认的凭据会自动保存。")).font(.caption).foregroundStyle(.secondary)
                 HStack {
-                    Button(busy ? "正在处理…" : "扫描许可证", systemImage: "arrow.clockwise") { scan() }
+                    Button(L10n.text(busy ? "正在处理…" : "扫描许可证"), systemImage: "arrow.clockwise") { scan() }
                         .disabled(busy || testing || !validConnection)
-                    Text("\(confirmedGroups.count) 个已确认凭据 · \(pendingSupported.count) 条待识别 · \(unsupportedCount) 条暂不支持").foregroundStyle(.secondary)
+                    Text(L10n.format("{0} 个已确认凭据 · {1} 条待识别 · {2} 条暂不支持", [L10n.value(confirmedGroups.count), L10n.value(pendingSupported.count), L10n.value(unsupportedCount)])).foregroundStyle(.secondary)
                     if busy { ProgressView().controlSize(.small) }
                 }
                 HStack {
-                    Button(failures.isEmpty ? "全部提取并去重" : "重试未完成项", systemImage: "key.horizontal.fill") { extractAll() }
+                    Button(L10n.text(failures.isEmpty ? "全部提取并去重" : "重试未完成项"), systemImage: "key.horizontal.fill") { extractAll() }
                         .buttonStyle(.borderedProminent).disabled(busy || testing || !validConnection)
                     if batchRunning {
-                        Button(stopRequested ? "将在当前项结束后停止" : "完成当前项后停止") { stopRequested = true }.disabled(stopRequested)
+                        Button(L10n.text(stopRequested ? "将在当前项结束后停止" : "完成当前项后停止")) { stopRequested = true }.disabled(stopRequested)
                     }
                 }
-                if !failures.isEmpty { Text("未完成项可单独重试。").font(.caption).foregroundStyle(.secondary) }
+                if !failures.isEmpty { Text(L10n.text("未完成项可单独重试。")).font(.caption).foregroundStyle(.secondary) }
                 if batchRunning { ProgressView(value: Double(batchProgress), total: Double(max(batchTotal, 1))) }
-                TextField("搜索 App、Bundle ID 或许可证 user / key", text: $search)
+                TextField(L10n.text("搜索 App、Bundle ID 或许可证 user / key"), text: $search)
                 if !installed.isEmpty {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(InstalledCredentialGroup.make(filteredInstalled).filter { $0.credentialID != nil }) { group in
+                            ForEach(InstalledCredentialGroup.make(filteredInstalled).filter { $0.credentialID != nil }) { group in LocalizedScope {
                                 if let credentialID = group.credentialID {
                                     DisclosureGroup {
-                                        ForEach(group.members) { licenseRow($0) }
+                                        ForEach(group.members) { localizedItem in LocalizedScope { licenseRow(localizedItem)  }}
                                     } label: {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Button {
                                                 selectedCredentialID = credentialID; output = nil
                                             } label: {
-                                                Label(credentialName(credentialID), systemImage: selectedCredentialID == credentialID ? "largecircle.fill.circle" : "circle").font(.headline)
+                                                Label(L10n.text(credentialName(credentialID)), systemImage: selectedCredentialID == credentialID ? "largecircle.fill.circle" : "circle").font(.headline)
                                             }.buttonStyle(.plain).disabled(busy || testing)
-                                            Text("已验证可用于 \(group.members.count) 条许可证，无需重复提取").font(.caption).foregroundStyle(.secondary)
-                                            Text(groupAccountDescription(group)).font(.caption).foregroundStyle(.secondary)
-                                            Text(Array(Set(group.members.map(\.appName))).sorted().joined(separator: "、")).font(.caption).lineLimit(2)
+                                            Text(L10n.format("已验证可用于 {0} 条许可证，无需重复提取", [L10n.value(group.members.count)])).font(.caption).foregroundStyle(.secondary)
+                                            Text(L10n.text(groupAccountDescription(group))).font(.caption).foregroundStyle(.secondary)
+                                            Text(L10n.text(Array(Set(group.members.map(\.appName))).sorted().joined(separator: "、"))).font(.caption).lineLimit(2)
                                         }.padding(.vertical, 10)
                                     }
                                 } else {
                                     licenseRow(group.members[0])
                                 }
                                 Divider()
-                            }
+                             }}
                             if filteredInstalled.contains(where: { $0.credentialMatch == nil }) {
-                                DisclosureGroup("未确认来源（不计入已确认凭据数量）") {
-                                    ForEach(filteredInstalled.filter { $0.credentialMatch == nil }) { licenseRow($0) }
+                                DisclosureGroup(L10n.text("未确认来源（不计入已确认凭据数量）")) {
+                                    ForEach(filteredInstalled.filter { $0.credentialMatch == nil }) { localizedItem in LocalizedScope { licenseRow(localizedItem)  }}
                                 }
                             }
                         }
                     }.frame(height: 300)
                 } else {
-                    Text(installed.isEmpty ? "尚未扫描设备许可证。" : "未找到匹配项，请修改搜索词。").foregroundStyle(.secondary)
+                    Text(L10n.text(installed.isEmpty ? "尚未扫描设备许可证。" : "未找到匹配项，请修改搜索词。")).foregroundStyle(.secondary)
                 }
                 if let record = selectedCredential {
                     HStack {
-                        Text("已保存：" + record.displayName)
-                        Button("查看凭据") { viewCredential(record.id) }.disabled(busy || testing)
-                        Button(continuationTitle ?? "选择 IPA 解密", action: useCredentials).disabled(busy || testing)
-                        Button("导出 credential.bin…") { exportData(record.data) }
-                        Button("复制十六进制") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(record.hex, forType: .string) }
+                        Text(L10n.text("已保存：") + (record.label?.isEmpty == false ? record.displayName : L10n.text(record.displayName)))
+                        Button(L10n.text("查看凭据")) { viewCredential(record.id) }.disabled(busy || testing)
+                        Button(L10n.text(continuationTitle ?? "选择 IPA 解密"), action: useCredentials).disabled(busy || testing)
+                        Button(L10n.text("导出 credential.bin…")) { exportData(record.data) }
+                        Button(L10n.text("复制十六进制")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(record.hex, forType: .string) }
                     }
                 }
                 if !failures.isEmpty {
-                    DisclosureGroup("未完成 \(failures.count) 项（可重试）") {
-                        ForEach(installed.filter { failures[$0.id] != nil }) { item in
-                            Text(item.appName + "：" + (failures[item.id] ?? "")).font(.caption).textSelection(.enabled)
-                        }
+                    DisclosureGroup(L10n.format("未完成 {0} 项（可重试）", [L10n.value(failures.count)])) {
+                        ForEach(installed.filter { failures[$0.id] != nil }) { item in LocalizedScope {
+                            Text(item.appName + ": " + L10n.text(failures[item.id] ?? "")).font(.caption).textSelection(.enabled)
+                         }}
                     }
                 }
                 if let item = selectedInstalled {
-                    Button("重新提取所选来源", systemImage: "key.fill") { extract() }
+                    Button(L10n.text("重新提取所选来源"), systemImage: "key.fill") { extract() }
                         .buttonStyle(.borderedProminent).disabled(busy || testing || scannedSignature != signature)
-                    Text("已选择：" + item.appName + " · user " + item.user + " / key " + item.key).textSelection(.enabled)
-                    Text(recommended(item) && targetJob != nil ? "校验目标 IPA 成功后，保存至其下载账户。" : "未确认下载账户，结果保存为未绑定。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.text("已选择：") + item.appName + L10n.text(" · user ") + L10n.text(item.user) + L10n.text(" / key ") + L10n.text(item.key)).textSelection(.enabled)
+                    Text(L10n.text(recommended(item) && targetJob != nil ? "校验目标 IPA 成功后，保存至其下载账户。" : "未确认下载账户，结果保存为未绑定。")).font(.caption).foregroundStyle(.secondary)
                 }
-                if let status { Label(status, systemImage: succeeded ? "checkmark.circle.fill" : "info.circle").foregroundStyle(succeeded ? Color.green : .secondary).textSelection(.enabled) }
+                if let status { Label(L10n.text(status), systemImage: succeeded ? "checkmark.circle.fill" : "info.circle").foregroundStyle(succeeded ? Color.green : .secondary).textSelection(.enabled) }
                 if !confirmedGroups.isEmpty && selectedCredential == nil {
-                    Button(continuationTitle ?? "选择 IPA 解密", systemImage: "lock.open", action: useCredentials).disabled(busy || testing)
+                    Button(L10n.text(continuationTitle ?? "选择 IPA 解密"), systemImage: "lock.open", action: useCredentials).disabled(busy || testing)
                 }
-                if let output { HStack { Button("导出 credential.bin…") { export(output) }; Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting([output]) } } }
+                if let output { HStack { Button(L10n.text("导出 credential.bin…")) { export(output) }; Button(L10n.text("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([output]) } } }
             }
         }.formStyle(.grouped).onDisappear { if let snapshotFolder, !busy { try? FileManager.default.removeItem(at: snapshotFolder) }; revealPassword = false; revealRootPassword = false; if !busy && !testing { password = ""; rootPassword = "" } }.disabled(model.action != nil && !busy && !testing).task { if devices.isEmpty { discover() }; if license == nil { owner = model.activeProfile(beta: false)?.owner ?? model.activeProfile(beta: true)?.owner; selectAccountTarget() } }
         .onChange(of: signature) { installed = []; selectedLicenseID = nil; selectedCredentialID = nil; failures = [:]; scannedSignature = nil; output = nil; status = nil }
@@ -279,14 +280,14 @@ enum ExtractorProcess {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.appName).font(.headline)
                     Text(item.bundleID).font(.caption)
-                    if let accounts = item.downloadAccounts, !accounts.isEmpty { Text("下载记录及许可证校验匹配：" + accounts.joined(separator: "、")).font(.caption).foregroundStyle(.secondary) }
-                    else if let hint = item.metadataAccount { Text("设备元数据账户（未核验）：" + hint).font(.caption).foregroundStyle(.secondary) }
-                    else { Text("下载 Apple ID 未知").font(.caption).foregroundStyle(.secondary) }
-                    Text("user " + item.user + " / key " + item.key).font(.caption.monospaced())
+                    if let accounts = item.downloadAccounts, !accounts.isEmpty { Text(L10n.text("下载记录及许可证校验匹配：") + L10n.text(accounts.joined(separator: "、"))).font(.caption).foregroundStyle(.secondary) }
+                    else if let hint = item.metadataAccount { Text(L10n.text("设备元数据账户（未核验）：") + L10n.text(hint)).font(.caption).foregroundStyle(.secondary) }
+                    else { Text(L10n.text("下载 Apple ID 未知")).font(.caption).foregroundStyle(.secondary) }
+                    Text(L10n.text("user ") + L10n.text(item.user) + L10n.text(" / key ") + L10n.text(item.key)).font(.caption.monospaced())
                     Text(item.path).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-                    if item.credentialMatch == nil { Text("凭据尚未识别").font(.caption).foregroundStyle(.secondary) }
-                    if recommended(item) { Label("匹配目标 IPA", systemImage: "checkmark.seal").font(.caption).foregroundStyle(.green) }
-                    if !item.supported { Text(item.reason).font(.caption).foregroundStyle(.secondary) }
+                    if item.credentialMatch == nil { Text(L10n.text("凭据尚未识别")).font(.caption).foregroundStyle(.secondary) }
+                    if recommended(item) { Label(L10n.text("匹配目标 IPA"), systemImage: "checkmark.seal").font(.caption).foregroundStyle(.green) }
+                    if !item.supported { Text(L10n.text(item.reason)).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
             }.padding(10).frame(maxWidth: .infinity, alignment: .leading)

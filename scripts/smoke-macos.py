@@ -13,10 +13,12 @@ def main():
         if result.returncode:raise SystemExit(f'{Path(str(command[0])).name} failed ({result.returncode}): {result.stderr}')
         return result.stdout
     run(['/usr/bin/codesign','--verify','--deep','--strict',app])
-    launch=run([app/'Contents/MacOS/IPADecryptMac','--launch-check'])
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='ipa-launch-check-') as launch_home:
+        launch_env=dict(os.environ, HOME=launch_home, CFFIXED_USER_HOME=launch_home)
+        launch=run([app/'Contents/MacOS/IPADecryptMac','--launch-check'],env=launch_env)
     if 'mac-launch-check: passed' not in launch:raise SystemExit('App did not confirm SwiftUI startup')
     # A fresh HOME plus denied network proves first login needs no runtime download.
-    import tempfile
     with tempfile.TemporaryDirectory(prefix='ipa-store-runtime-') as home:
         env=dict(os.environ,HOME=home,CFFIXED_USER_HOME=home)
         proof=run(['/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny network*)',app/'Contents/MacOS/IPADecryptMac','--store-runtime-check'],env=env)

@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @MainActor struct MacEnrollmentView: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @ObservedObject var model: LocalLab
     let viewCredential: (UUID) -> Void
     let useCredentials: () -> Void
@@ -19,19 +20,19 @@ import UniformTypeIdentifiers
     var body: some View {
         Form {
             Section {
-                Label("从这台 Mac 提取 FairPlay 模型", systemImage: "desktopcomputer").font(.title2.bold())
-                Text("先从 Mac App Store 安装并打开一个 iPhone / iPad App，再选择它提取模型。").foregroundStyle(.secondary)
+                Label(L10n.text("从这台 Mac 提取 FairPlay 模型"), systemImage: "desktopcomputer").font(.title2.bold())
+                Text(L10n.text("先从 Mac App Store 安装并打开一个 iPhone / iPad App，再选择它提取模型。")).foregroundStyle(.secondary)
             }
-            Section("1. 选择已安装的 iPhone / iPad 应用") {
+            Section(L10n.text("1. 选择已安装的 iPhone / iPad 应用")) {
                 HStack {
-                    Button("刷新列表", systemImage: "arrow.clockwise") { refresh() }
-                    Button("选择其他应用…", systemImage: "folder") { chooseApp() }
+                    Button(L10n.text("刷新列表"), systemImage: "arrow.clockwise") { refresh() }
+                    Button(L10n.text("选择其他应用…"), systemImage: "folder") { chooseApp() }
                 }.disabled(busy)
-                Text("已找到 \(apps.count) 个带许可证的应用；包含应用目录的子文件夹。").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.format("已找到 {0} 个带许可证的应用；包含应用目录的子文件夹。", [L10n.value(apps.count)])).font(.caption).foregroundStyle(.secondary)
                 if apps.isEmpty {
-                    Text("未找到带有 FairPlay 许可证的 iOS App。请从原生 Mac App Store 安装并打开一个 iPhone 或 iPad App。").foregroundStyle(.secondary)
+                    Text(L10n.text("未找到带有 FairPlay 许可证的 iOS App。请从原生 Mac App Store 安装并打开一个 iPhone 或 iPad App。")).foregroundStyle(.secondary)
                 } else {
-                    ForEach(apps) { app in
+                    ForEach(apps) { app in LocalizedScope {
                         Button { selected = app.id } label: {
                             HStack {
                                 Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable().frame(width: 36, height: 36)
@@ -40,33 +41,33 @@ import UniformTypeIdentifiers
                                 Image(systemName: selected == app.id ? "checkmark.circle.fill" : "circle").foregroundStyle(selected == app.id ? Color.accentColor : .secondary)
                             }.contentShape(Rectangle())
                         }.buttonStyle(.plain).disabled(busy)
-                    }
+                     }}
                 }
             }
-            Section("2. 提取并验证") {
-                Picker("归属 Apple ID（管理标签）", selection: $owner) {
-                    Text("未绑定").tag(nil as String?)
-                    ForEach(model.credentialOwners, id: \.self) { Text($0).tag(Optional($0)) }
+            Section(L10n.text("2. 提取并验证")) {
+                Picker(L10n.text("归属 Apple ID（管理标签）"), selection: $owner) {
+                    Text(L10n.text("未绑定")).tag(nil as String?)
+                    ForEach(model.credentialOwners, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(localizedItem)).tag(Optional(localizedItem))  }}
                 }.disabled(busy)
-                Text("系统会请求管理员授权，用于读取本机注册信息；验证通过后保存模型。").font(.caption).foregroundStyle(.secondary)
+                Text(L10n.text("系统会请求管理员授权，用于读取本机注册信息；验证通过后保存模型。")).font(.caption).foregroundStyle(.secondary)
                 HStack {
-                    Button("提取并验证模型", systemImage: "key.fill") { extract() }.buttonStyle(.borderedProminent).disabled(busy || selectedApp == nil || model.action != nil)
-                    if busy { ProgressView().controlSize(.small); Text("正在提取并验证…").font(.callout); Button("取消") { task?.cancel() } }
+                    Button(L10n.text("提取并验证模型"), systemImage: "key.fill") { extract() }.buttonStyle(.borderedProminent).disabled(busy || selectedApp == nil || model.action != nil)
+                    if busy { ProgressView().controlSize(.small); Text(L10n.text("正在提取并验证…")).font(.callout); Button(L10n.text("取消")) { task?.cancel() } }
                 }
-                if let status { Text(status).foregroundStyle(failed ? Color.red : .secondary).textSelection(.enabled) }
+                if let status { Text(L10n.text(status)).foregroundStyle(failed ? Color.red : .secondary).textSelection(.enabled) }
             }
             if let savedID {
-                Section("3. 用于解密") {
+                Section(L10n.text("3. 用于解密")) {
                     HStack {
-                        Button(continuationTitle ?? (model.jobs.isEmpty ? "下载 IPA" : "选择 IPA 解密"), systemImage: "lock.open", action: useCredentials).buttonStyle(.borderedProminent)
-                        Button("查看已保存模型") { viewCredential(savedID) }
+                        Button(L10n.text(continuationTitle ?? (model.jobs.isEmpty ? "下载 IPA" : "选择 IPA 解密")), systemImage: "lock.open", action: useCredentials).buttonStyle(.borderedProminent)
+                        Button(L10n.text("查看已保存模型")) { viewCredential(savedID) }
                     }
-                    Text("下载或导入 IPA 后自动尝试匹配；已有文件可在处理记录中继续解密。").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.text("下载或导入 IPA 后自动尝试匹配；已有文件可在处理记录中继续解密。")).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Section("使用范围") {
-                Text("适用于与这台 Mac 注册状态匹配的 IPA；解密时会再次校验许可证。")
-                Text("本机模型仅供 Mac 版使用。传到 iPhone 使用的 credential.bin，需从越狱设备提取。")
+            Section(L10n.text("使用范围")) {
+                Text(L10n.text("适用于与这台 Mac 注册状态匹配的 IPA；解密时会再次校验许可证。"))
+                Text(L10n.text("本机模型仅供 Mac 版使用。传到 iPhone 使用的 credential.bin，需从越狱设备提取。"))
             }.foregroundStyle(.secondary)
         }.formStyle(.grouped)
         .onAppear { refresh() }

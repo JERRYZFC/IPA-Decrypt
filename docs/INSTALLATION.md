@@ -4,8 +4,8 @@
 
 | 平台 | 系统要求 | 安装附件 |
 | --- | --- | --- |
-| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.0.6-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.2/IPA-Decrypt-iOS-1.0.6-unsigned.ipa) |
-| macOS | Apple Silicon · macOS 15 及以上 | `IPA-Decrypt-macOS-1.1.0-arm64.dmg` |
+| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.1.0-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-iOS-1.1.0-unsigned.ipa) |
+| macOS | Apple Silicon · macOS 15 及以上 | `IPA-Decrypt-macOS-1.2.0-arm64.dmg` |
 
 从 [Releases](https://github.com/Re13orn/IPA-Decrypt/releases) 下载附件与对应的 `SHA256SUMS`，在下载目录执行：
 
@@ -41,6 +41,10 @@ ZIP 格式候选包解压后采用相同的 App 安装步骤。
 4. 选择目标设备，构建并运行。
 
 更改 Bundle ID、签名 Team 或访问组可能影响升级及数据访问。
+
+## 界面语言
+
+Mac 在**设置（⌘,）**，iOS 在 **Apple 账户 → 界面语言**中选择简体中文、English 或跟随系统。应用界面立即更新，输入、账户选择、商店地区和任务保持不变；系统菜单与窗口在重新打开 App 后更新。
 
 ## 首次使用
 

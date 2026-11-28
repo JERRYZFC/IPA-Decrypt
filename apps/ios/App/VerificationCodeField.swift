@@ -2,6 +2,7 @@ import SwiftUI
 
 /// One native text field preserves paste, AutoFill, selection and deletion across all six slots.
 struct VerificationCodeField: View {
+    @ObservedObject private var interfaceLanguage = InterfaceLanguagePreferences.shared
     @Binding var code: String
     var submit: () -> Void
     @FocusState private var focused: Bool
@@ -10,7 +11,7 @@ struct VerificationCodeField: View {
 
     var body: some View {
         ZStack {
-            TextField("", text: $code)
+            TextField(L10n.text(""), text: $code)
                 .textContentType(.oneTimeCode)
                 .textFieldStyle(.plain)
                 .font(.system(size: digitSize, weight: .medium, design: .monospaced))
@@ -21,13 +22,13 @@ struct VerificationCodeField: View {
                 .keyboardType(.numberPad)
                 .textInputAutocapitalization(.never)
                 #endif
-                .accessibilityLabel("6 位验证码")
-                .accessibilityHint("可输入或粘贴完整验证码")
+                .accessibilityLabel(L10n.text("6 位验证码"))
+                .accessibilityHint(L10n.text("可输入或粘贴完整验证码"))
                 .onSubmit { if code.count == 6 && enabled { submit() } }
             HStack(spacing: 8) {
-                ForEach(0..<6) { index in
+                ForEach(0..<6) { index in LocalizedScope {
                     if index == 3 { Spacer().frame(width: 4) }
-                    Text(digit(at: index))
+                    Text(L10n.text(digit(at: index)))
                         .font(.system(size: digitSize, weight: .medium, design: .monospaced))
                         .frame(maxWidth: .infinity).frame(height: 54)
                         .background(.background, in: RoundedRectangle(cornerRadius: 9))
@@ -35,7 +36,7 @@ struct VerificationCodeField: View {
                             RoundedRectangle(cornerRadius: 9)
                                 .stroke(focused && index == min(code.count, 5) ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: focused && index == min(code.count, 5) ? 2 : 1)
                         }
-                }
+                 }}
             }.allowsHitTesting(false).accessibilityHidden(true)
         }
         .frame(height: 58).frame(maxWidth: 340)

@@ -129,3 +129,9 @@ gh workflow run macos-compatibility.yml -f tag=v1.1.0
 本机模型服务的可选私有验证程序为 `apps/macos/Tools/Tests/EnrollmentIntegration.swift`。仅在本机提供私有快照和已安装应用作为参数，验证恢复、完整解密、重复模型、覆盖导出、许可证不匹配与取消清理。测试不接收密码，真实快照、模型和验证 IPA 禁止进入仓库或公开日志。
 
 Mac 运行检查包含空 HOME、禁止网络条件下的设备证明引擎执行，不涉及 Apple 账户登录。
+
+## 界面本地化
+
+两端共用 `apps/shared/Localization/en.json`，以中文界面文案为键、英文为值；插值使用 `{0}` 等位置占位符。`Localization.swift` 与 `AppLanguagePicker.swift` 在两端保持一致。仅在展示边界本地化，持久化任务状态、账户标识和诊断码保持原值。
+
+新增文案时同步补充英文并运行 `python3 scripts/check-localization.py`、`bash scripts/test.sh`。系统权限提示与应用名称位于 `apps/shared/LocalizedInfo`；构建时作为顶层 `.lproj` 资源加入两端安装包。安装校验会拒绝缺少语言资源的包。

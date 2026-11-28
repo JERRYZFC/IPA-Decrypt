@@ -92,7 +92,7 @@ enum Storefronts {
     }
     static func name(_ country: String) -> String {
         let code = country.uppercased()
-        return Locale(identifier: "zh-Hans").localizedString(forRegionCode: code) ?? code
+        return L10n.locale.localizedString(forRegionCode: code) ?? code
     }
 }
 

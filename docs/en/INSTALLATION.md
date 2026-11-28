@@ -6,10 +6,10 @@
 
 | Platform | Version | Download | Requirements |
 | --- | --- | --- | --- |
-| macOS | 1.1.0 | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.0/IPA-Decrypt-macOS-1.1.0-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | 1.0.6 | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.2/IPA-Decrypt-iOS-1.0.6-unsigned.ipa) | iOS 16+ · valid signing required |
+| macOS | 1.2.0 | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-macOS-1.2.0-arm64.dmg) | Apple Silicon · macOS 15+ |
+| iOS | 1.1.0 | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-iOS-1.1.0-unsigned.ipa) | iOS 16+ · valid signing required |
 
-The two apps have independent version numbers. The Mac package is included in `v1.1.0`; the iOS 1.0.6 patch is included in `v1.1.2`.
+The apps have independent version numbers. Release `v1.2.0` includes macOS 1.2.0 and iOS 1.1.0.
 
 ## Verify downloads
 
@@ -17,10 +17,10 @@ Download the asset and its release's `SHA256SUMS`. To verify a single file from 
 
 ```sh
 # Run in the download directory, with the checksum file for this release.
-grep 'IPA-Decrypt-macOS-1.1.0-arm64.dmg$' SHA256SUMS | shasum -a 256 -c -
+grep 'IPA-Decrypt-macOS-1.2.0-arm64.dmg$' SHA256SUMS | shasum -a 256 -c -
 ```
 
-For iOS, use the checksum file from `v1.1.2` and select `IPA-Decrypt-iOS-1.0.6-unsigned.ipa` instead.
+For iOS, use the checksum file from `v1.2.0` and select `IPA-Decrypt-iOS-1.1.0-unsigned.ipa` instead.
 
 ## macOS
 
@@ -35,6 +35,10 @@ The package includes Python, USB helpers, and the pinned Store proof engine. App
 ## iOS
 
 The release IPA is an unsigned device build. Sign it with a certificate and provisioning method valid for your device, then install it using your signing tool. A download link alone is not an App Store or TestFlight invitation for IPA Decrypt.
+
+## Interface language
+
+Choose English, Simplified Chinese, or System Default in **Mac Settings (⌘,)** or **iOS Apple Account → Interface Language**. App-owned UI updates immediately without resetting input, account selection, Store region, or tasks. Native menus and dialogs use the saved language after reopening the app.
 
 ## First use
 

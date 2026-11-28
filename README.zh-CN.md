@@ -19,12 +19,16 @@
 
 | 平台 | App 版本 | 安装包 | 系统要求 |
 | --- | --- | --- | --- |
-| macOS | **1.1.0** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.0/IPA-Decrypt-macOS-1.1.0-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | **1.0.6** | [未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.2/IPA-Decrypt-iOS-1.0.6-unsigned.ipa) | iOS 16+ · 安装前需有效签名 |
+| macOS | **1.2.0** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-macOS-1.2.0-arm64.dmg) | Apple Silicon · macOS 15+ |
+| iOS | **1.1.0** | [未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-iOS-1.1.0-unsigned.ipa) | iOS 16+ · 安装前需有效签名 |
 
 [所有版本与校验文件](https://github.com/Re13orn/IPA-Decrypt/releases) · [安装指南](docs/INSTALLATION.md)
 
-Mac 当前采用 ad-hoc 签名，**未公证**；文件校验和系统打开方式见安装指南。两端版本独立递增，Mac 1.1.0 安装包位于 `v1.1.0`，iOS 1.0.6 安装包位于 `v1.1.2`。
+Mac 当前采用 ad-hoc 签名，**未公证**；文件校验和系统打开方式见安装指南。两端版本独立递增；`v1.2.0` 包含 macOS 1.2.0 与 iOS 1.1.0。
+
+## 界面语言
+
+两端支持**简体中文、English 和跟随系统**。Mac 在**设置（⌘,）**中切换；iOS 在 **Apple 账户 → 界面语言**中切换。界面立即更新并记住选择；系统菜单与窗口在重新打开 App 后更新。语言设置独立于商店地区和账户选择。
 
 ## 界面预览
 
