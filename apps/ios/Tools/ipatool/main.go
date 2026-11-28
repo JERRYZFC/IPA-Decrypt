@@ -3,17 +3,7 @@ package main
 /*
 #include <stdlib.h>
 #include <stdint.h>
-#include <sys/mman.h>
-#include <unistd.h>
-
-static int ipalab_can_execute_dynamic_code(void) {
-	size_t size = (size_t)getpagesize();
-	void *page = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-	if (page == MAP_FAILED) return 0;
-	int ok = mprotect(page, size, PROT_READ | PROT_EXEC) == 0;
-	munmap(page, size);
-	return ok;
-}
+#include "dynamic_code_support.h"
 */
 import "C"
 
@@ -176,7 +166,7 @@ func call(r request) response {
 	}
 	var backend appstore.AppStore
 	switch r.Operation {
-	case "runtime-check", "provisioning-check", "login":
+	case "runtime-check", "provisioning-check", "login", "download", "acquire", "versions", "version-info":
 		if issue := checkRuntime(); issue != "" {
 			return response{Error: true, Reason: "runtime", Diagnostic: issue}
 		}

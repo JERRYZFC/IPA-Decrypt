@@ -1,5 +1,13 @@
 # 更新记录
 
+## iOS 1.0.6 / macOS 1.1.0
+
+- 针对 [#3](https://github.com/Re13orn/IPA-Decrypt/issues/3) 的设备证明引擎崩溃路径，增强可执行内存预检，覆盖实际写入及重复权限切换。
+- App Store 登录、下载、授权和历史版本操作均在进入引擎前检查运行环境；条件不满足时停止并返回诊断。
+- 明确本地 IPA 与凭据处理仍可用；此补丁不绕过系统限制，不保证受限环境可登录。
+- 重建 iOS 真机与模拟器原生组件，新增 4/16 KiB 页面、权限拒绝、提前返回和资源清理测试。
+- Mac 安装包未修改。反馈设备的回测仍待确认。
+
 ## iOS 1.0.5 / macOS 1.1.0
 
 - 针对 [#2](https://github.com/Re13orn/IPA-Decrypt/issues/2)，将 IPA 与 credential.bin 导入改为 UIKit 文档选择器。

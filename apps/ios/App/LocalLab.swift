@@ -1114,7 +1114,7 @@ struct AccountBook: Codable {
             }
         case "runtime":
             if response.diagnostic == "login/unicorn-executable-memory" {
-                message = "当前设备或签名环境不允许 ipatool 运行设备证明。请在支持该运行库的越狱环境中运行 IPA 解密。"
+                message = "当前环境无法安全启动 App Store 设备证明引擎，此操作已停止。你仍可导入凭据并处理本地 IPA。"
             } else {
                 message = "IPA 解密 的设备证明运行库初始化失败。"
             }

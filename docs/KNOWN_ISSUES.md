@@ -17,6 +17,12 @@ macOS 15 用户请安装 Mac 版 1.0.1 或更高版本；Mac 1.0.0 要求 macOS 
 
 本机模型按商店注册状态和许可证匹配，Apple ID 管理标签不能代替实际校验。通过 App 内其他登录会话获取的 IPA 可能不匹配；此时可导入对应的 16 字节凭据。系统版本可启动 App，也不代表所有 FairPlay 注册格式均可恢复。未知格式、错误模型或不匹配的许可证会拒绝处理。
 
+## iOS App Store 设备证明
+
+部分设备或签名环境不允许设备证明引擎执行写入后的内存。1.0.6 增强了这部分预检：不满足条件时停止操作并返回 `login/unicorn-executable-memory`，保留本地 IPA 与凭据处理功能。此更新不授予 JIT 权限，也不保证受限环境能够完成 App Store 登录。
+
+[#3](https://github.com/Re13orn/IPA-Decrypt/issues/3) 的 iPhone 16 Pro Max / iOS 27.0.1、LCSign UDID 证书且未启用 JIT 的设备仍待回测。当前测试覆盖模拟权限拒绝，以及 iOS 26.3 模拟器上的实际 ARM64 引擎执行。
+
 ## 账户与服务
 
 TestFlight 使用非公开客户端协议，会话建立及下载流程可能受到 Apple 服务调整影响。出现错误时，请提供诊断阶段码，以区分账户验证、会话交换和下载阶段。

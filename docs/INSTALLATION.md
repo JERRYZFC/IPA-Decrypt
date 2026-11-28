@@ -4,7 +4,7 @@
 
 | 平台 | 系统要求 | 安装附件 |
 | --- | --- | --- |
-| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.0.5-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.1/IPA-Decrypt-iOS-1.0.5-unsigned.ipa) |
+| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.0.6-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.2/IPA-Decrypt-iOS-1.0.6-unsigned.ipa) |
 | macOS | Apple Silicon · macOS 15 及以上 | `IPA-Decrypt-macOS-1.1.0-arm64.dmg` |
 
 从 [Releases](https://github.com/Re13orn/IPA-Decrypt/releases) 下载附件与对应的 `SHA256SUMS`，在下载目录执行：

@@ -24,7 +24,7 @@ The service rejected the saved session. Reauthenticate through the TestFlight ac
 
 ## Why do Mac and iOS have different version numbers?
 
-Mac and iOS versions advance independently according to each platform's changes. Mac 1.1.0 is available in `v1.1.0`; the iOS 1.0.5 file-import patch is available in `v1.1.1`. The README links directly to each platform's named asset.
+Mac and iOS versions advance independently according to each platform's changes. Mac 1.1.0 is available in `v1.1.0`; the iOS 1.0.6 runtime-preflight patch is available in `v1.1.2`. The README links directly to each platform's named asset.
 
 ## Why is the Mac app not notarized?
 
