@@ -1,28 +1,13 @@
-# IPA 解密 1.1.0
+# IPA 解密：iOS 1.0.5
 
-macOS **1.1.0 (11)** · iOS **1.0.4 (5)**
+修复 iOS 文件导入问题（[#2](https://github.com/Re13orn/IPA-Decrypt/issues/2)）。
 
-## macOS
+- IPA 与 credential.bin 导入改用 UIKit 文档选择器。
+- 修正选择器关闭与文件回调的交接，确保选中文件后进入导入流程。
+- 补齐系统文件访问声明，保留 IPA 内容及凭据格式校验。
 
-- 新增持久化任务队列，统一管理下载、导入和解密，支持暂停、重启恢复及取消待执行任务。
-- 下载前确认 App Store / TestFlight 账户和处理方式；任务绑定所选账户，切换账户后等待匹配账户继续。
-- 获取或导入凭据后返回原应用和历史版本；解密失败可复用原包重试。
-- 下载期间可继续搜索；改进搜索反馈、账户入口、键盘导航及文件导出交互。
-- 修复异步结果覆盖、导入排队和弹窗冲突等界面问题。
+**下载**：`IPA-Decrypt-iOS-1.0.5-unsigned.ipa`，要求 iOS 16+，安装前需有效签名。附件另含源码与 SHA256SUMS。
 
-## macOS 与 iOS
+Mac 沿用 [1.1.0 安装包](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.1.0/IPA-Decrypt-macOS-1.1.0-arm64.dmg)，本次未修改。
 
-- 新增六格验证码输入，支持整码粘贴、系统自动填充及退格修改；Mac 支持回车提交。
-- 改进验证码重发状态和输入提示。
-
-## 下载
-
-- **Mac**：`IPA-Decrypt-macOS-1.1.0-arm64.dmg`，Apple Silicon / macOS 15+。
-- **iPhone**：`IPA-Decrypt-iOS-1.0.4-unsigned.ipa`，iOS 16+，安装前需有效签名。
-- 源码：`IPA-Decrypt-1.1.0-source.zip`；文件校验值：`SHA256SUMS`。
-
-Mac 安装包采用 ad-hoc 签名，未公证。队列暂停在当前步骤完成后生效，取消待执行项不会删除已保存文件。iOS 不包含 Mac 专属任务队列。
-
-## 验证
-
-双端 Release 构建、离线测试与安装资源检查通过；最终 Mac DMG 已通过 macOS 15.8.2 / arm64 启动、空缓存离线运行库执行及签名复核。详见 [验证记录](https://github.com/Re13orn/IPA-Decrypt/blob/main/docs/validation/2026-11-28-v1.1.0.json)。
+已通过真机 Release 构建、安装资源检查，以及 iOS 26.3 模拟器上的 IPA/凭据实际导入、取消重开和错误文件拒绝测试。反馈中的 iPhone 16 Pro Max / iOS 27.0.1 尚待用户确认；此版本未覆盖该真机环境。

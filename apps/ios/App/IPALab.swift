@@ -149,13 +149,15 @@ import UniformTypeIdentifiers
         }
         .sheet(item: $sharing, onDismiss: presentPendingCredential) { SharedIPA(file: $0.url) }
         .sheet(item: $webSharing, onDismiss: presentPendingCredential) { WebShareSheet(file: $0.url) }
-        .fileImporter(isPresented: $importing,
-                      allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data]) { result in
+        .nativeFileImporter(isPresented: $importing) { url in
             let previous = importingFor
             importingFor = nil
-            if case .failure(let error as NSError) = result, error.code == NSUserCancelledError { return }
-            do { startImport(try result.get(), replacing: previous) }
-            catch { model.message = model.friendly(error) }
+            if let url {
+                guard FileImportSafety.kind(of: url) == .ipa else {
+                    model.message = "请选择 .ipa 文件。"; return
+                }
+                startImport(url, replacing: previous)
+            } else { presentPendingCredential() }
         }
         .onOpenURL { receiveFile($0) }
         .alert("操作提示", isPresented: Binding(get: { model.message != nil && accountsFor == nil },
@@ -1229,12 +1231,8 @@ private struct SharedIPA: UIViewControllerRepresentable {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("完成") { dismiss() } } }
         }
         .tint(Color(uiColor: .systemBlue))
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
-            switch result {
-            case .success(let url): importCredential(url)
-            case .failure(let error as NSError) where error.code == NSUserCancelledError: break
-            case .failure(let error): status = model.friendly(error); failed = true
-            }
+        .nativeFileImporter(isPresented: $importing) { url in
+            if let url { importCredential(url) }
         }
         .onDisappear { hex = ""; revealHex = false }
     }
