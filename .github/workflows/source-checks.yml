@@ -12,9 +12,13 @@ jobs:
       - name: Synthetic tests and source checks
         run: |
           python3 scripts/verify-dependencies.py
+          python3 -m unittest discover -s tests -p test_store_assets.py
           python3 -m unittest discover -s tests -p test_release_inputs.py
           python3 -m unittest discover -s tests -p test_installation_bundle.py
           bash scripts/test.sh
+      - name: Bundled native resource isolation
+        working-directory: apps/macos/ThirdPartySource/ipatool
+        run: go test ./internal/sap/assets
       - name: TCI under denied dynamic executable mappings
         run: python3 scripts/test-unicorn-tci.py
 # Full app builds need native artifacts and licensed runtime provisioning first.

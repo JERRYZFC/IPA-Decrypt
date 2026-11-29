@@ -7,8 +7,8 @@
       "path": "apps/macos/ThirdPartySource/ipatool",
       "revision": "3e84853e2e5d60540a5022b64895d496910144eb",
       "license": "MIT",
-      "tree_sha256": "7724dd58a746b35b2334947f44a838cfbcb0dcb33fac965dd8d544dff7f0693b",
-      "files": 344,
+      "tree_sha256": "9d9f31d54e354a6ec2a08132d9be2d32a57714c1675788438b64f07ba6dc46f3",
+      "files": 347,
       "excluded": [
         "internal/store/profile/data_generated.go"
       ]
@@ -144,6 +144,10 @@
     {
       "path": "apps/ios/Tools/ipatool/unicorn/tci/tcg/tci/tcg-target.h",
       "sha256": "9440020dbbef4b25dbfc8e6aef4fd1e6b6fbe301994af432bafe7da579fb5638"
+    },
+    {
+      "path": "dependencies/apple-store-assets.lock.json",
+      "sha256": "52025f8729b98c46b411308887874298add81d6a02d014074b843c9ea592ed06"
     }
   ]
 }

@@ -6,6 +6,7 @@ case "${1:-}" in
   swift build -c release --package-path "$root/apps/macos" --scratch-path "$root/.build-work/swift-macos"
   ;;
  ios)
+  python3 "$root/scripts/prepare-store-assets.py" --check
   xcodebuild -project "$root/apps/ios/IPALab.xcodeproj" -scheme IPALab -sdk iphoneos -configuration Release -derivedDataPath "$root/.build-work/ios" CODE_SIGNING_ALLOWED=NO build
   ;;
  package-ios)

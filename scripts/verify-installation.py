@@ -17,6 +17,16 @@ def inspect(app,platform,*,proof_lock=None):
  require(os.access(main,os.X_OK),'Main executable is not executable')
  with main.open('rb') as f:require(f.read(4) in MAGIC,'Main executable is not Mach-O')
  if platform=='ios':require('iPhoneOS' in info.get('CFBundleSupportedPlatforms',[]),'Distribution requires device app, not Simulator app')
+ if platform=='ios':
+  lock=json.loads((Path(__file__).resolve().parents[1]/'dependencies/apple-store-assets.lock.json').read_text())
+  archive=resources/'AppleStoreAssets.zip'
+  require(archive.is_file(),'Missing native Apple resource archive')
+  with zipfile.ZipFile(archive) as native:
+   require(sorted(native.namelist())==sorted(x['name'] for x in lock['files']),'Unexpected native Apple resources')
+   for item in lock['files']:
+    member=native.getinfo(item['name'])
+    require(member.file_size==item['size'],'Changed native Apple resource size: '+item['name'])
+    require(hashlib.sha256(native.read(member)).hexdigest()==item['sha256'],'Changed native Apple resource hash: '+item['name'])
  runtime=resources/'NativeStoreRuntime';manifest=json.loads((runtime/'PROVENANCE.json').read_text())
  for name,digest in manifest['sha256'].items():
   require(Path(name).name==name,'Invalid runtime manifest member')
@@ -93,7 +103,7 @@ def inspect(app,platform,*,proof_lock=None):
     path=Path(value).resolve()
     if path.is_relative_to(app) and path.is_file():valid=True;break
    require(valid,'Unresolved bundled dependency in '+binary.name+': '+dep)
- return {'platform':platform,'version':info.get('CFBundleShortVersionString'),'minimum_os':minimum,'runtime_hashes_verified':len(manifest['sha256']),'mach_o_checked':binaries,'device_helpers_excluded_from_host_link_check':helpers,'result':'passed-structural-installation-check','scope':'Bundle resource/dependency checks, not independent hardware or account acceptance'}
+ return {'platform':platform,'version':info.get('CFBundleShortVersionString'),'minimum_os':minimum,'runtime_hashes_verified':len(manifest['sha256']),'native_apple_assets_verified':7 if platform=='ios' else 0,'mach_o_checked':binaries,'device_helpers_excluded_from_host_link_check':helpers,'result':'passed-structural-installation-check','scope':'Bundle resource/dependency checks, not independent hardware or account acceptance'}
 def extract_ipa(archive,directory):
  for item in archive.infolist():
   path=Path(item.filename)
@@ -115,7 +125,7 @@ def main():
      extract_ipa(z,temporary)
     apps=list((Path(temporary)/'Payload').glob('*.app'));require(len(apps)==1,'Expected one main Payload app');report=inspect(apps[0],a.platform)
   else:report=inspect(a.artifact,a.platform)
- except (InvalidBundle,FileNotFoundError,KeyError,ValueError) as error:raise SystemExit('FAIL: '+str(error))
+ except (InvalidBundle,FileNotFoundError,KeyError,ValueError,zipfile.BadZipFile) as error:raise SystemExit('FAIL: '+str(error))
  if a.report:a.report.parent.mkdir(parents=True,exist_ok=True);a.report.write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps(report,ensure_ascii=False))
 if __name__=='__main__':main()

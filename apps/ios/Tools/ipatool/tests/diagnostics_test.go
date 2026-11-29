@@ -32,3 +32,12 @@ func TestSAPFailureStages(t *testing.T) {
 		t.Fatalf("numeric status: %s %s", reason, code)
 	}
 }
+
+func TestBundledAssetFailureStages(t *testing.T) {
+	for _, kind := range []string{"path", "configuration", "missing", "permission", "integrity", "read"} {
+		reason, code := classify("login", errors.New("load anisette assets: bundled Apple assets "+kind+": private/path token=SECRET"))
+		if reason != "bundled-assets" || code != "login/assets-bundle-"+kind {
+			t.Fatalf("unexpected redacted result: %s %s", reason, code)
+		}
+	}
+}

@@ -47,3 +47,7 @@ apps/macos/Resources/Extractor/credential-retrieval/build/
 apps/macos/ThirdPartySource/ipatool/internal/store/profile/data_generated.go
 
 apps/macos/Vendor/unfairplay
+
+# Prepared and hash-verified native Apple runtime assets.
+apps/ios/App/AppleStoreAssets/
+apps/ios/App/AppleStoreAssets.zip

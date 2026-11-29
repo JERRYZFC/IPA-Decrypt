@@ -32,9 +32,11 @@ import UniformTypeIdentifiers
                 fflush(stdout)
             }
         }
-        if let check = ["runtime-check", "sap-check", "provisioning-check"].first(where: { arguments.contains("--ipatool-\($0)") }) {
+        if let check = ["runtime-check", "assets-check", "sap-check", "provisioning-check"].first(where: { arguments.contains("--ipatool-\($0)") }) {
             DispatchQueue.global(qos: .utility).async {
-                "{\"operation\":\"\(check)\"}".withCString { request in
+                let payload = ["operation": check, "runtimeAssets": Bundle.main.bundleURL.appendingPathComponent("AppleStoreAssets.zip").path]
+                guard let data = try? JSONEncoder().encode(payload) else { return }
+                String(decoding: data, as: UTF8.self).withCString { request in
                     guard let response = IPAToolCall(UnsafeMutablePointer(mutating: request)) else {
                         print("ipatool-\(check): no response")
                         return

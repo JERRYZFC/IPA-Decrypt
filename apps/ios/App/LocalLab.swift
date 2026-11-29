@@ -1105,6 +1105,7 @@ struct AccountBook: Codable {
         case "disabled": message = "Apple 返回账户已停用。请在 Apple 账户页面检查状态。"
         case "account-action": message = "Apple 要求完成账户操作。请先在 Apple 账户或 App Store 中处理提示。"
         case "verification": message = "Apple 没有完成验证码校验。请获取新验证码后重试。"
+        case "bundled-assets": message = StoreEngineFailure.message(for: response.diagnostic)
         case "provisioning":
             switch response.diagnostic?.split(separator: " ").first {
             case "login/provisioning-assets": message = "无法准备首次登录所需的 Apple 组件。请检查手机的可用存储和网络，再重试。"
@@ -1389,6 +1390,7 @@ private struct StoreReply: Decodable, Sendable {
 }
 
 private struct StoreRequest: Encodable, Sendable {
+    let runtimeAssets: String = Bundle.main.bundleURL.appendingPathComponent("AppleStoreAssets.zip").path
     let operation, device, email, password, code, query, path, bundle, version: String
     let id: UInt64
     let state: [String: Data]

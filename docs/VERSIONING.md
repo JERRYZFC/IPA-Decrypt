@@ -2,7 +2,7 @@
 
 iOS 与 macOS 使用统一的版本系列，平台版本独立递增。当前 macOS 为 `1.2.0 (12)`，iOS 为 `1.1.0 (8)`。`v1.2.0` 同时发布两端中英文界面。
 
-当前源码另含 iOS `1.1.1 (10)` 兼容候选，尚未作为正式 Release 发布；范围见 [#4 排查记录](validation/2026-11-29-issue4-diagnostics.json)。
+当前源码另含 iOS `1.1.1 (11)` 兼容候选，尚未作为正式 Release 发布；范围见 [原生资源冷启动验证](validation/2026-11-29-ios-bundled-assets.json)。
 
 ## 版本规则
 

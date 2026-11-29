@@ -23,6 +23,7 @@ import (
 	"unsafe"
 
 	"github.com/majd/ipatool/v2/internal/sap"
+	"github.com/majd/ipatool/v2/internal/sap/assets"
 	"github.com/majd/ipatool/v2/internal/sap/unicorn"
 	"github.com/majd/ipatool/v2/internal/storeauth"
 	"github.com/majd/ipatool/v2/pkg/appstore"
@@ -144,6 +145,7 @@ type loginChallenge struct {
 }
 
 type request struct {
+	RuntimeAssets                                                          string
 	Operation, Device, Email, Password, Code, Query, Path, Bundle, Version string
 	ID                                                                     int64
 	State                                                                  keychain
@@ -185,12 +187,19 @@ func call(r request) response {
 	}
 	var backend appstore.AppStore
 	switch r.Operation {
-	case "runtime-check", "sap-check", "provisioning-check", "login", "download", "acquire", "versions", "version-info":
+	case "runtime-check", "assets-check", "sap-check", "provisioning-check", "login", "download", "acquire", "versions", "version-info":
 		if issue := checkRuntime(); issue != "" {
 			return response{Error: true, Reason: "runtime", Diagnostic: issue}
 		}
 		if r.Operation == "runtime-check" {
 			return response{Backend: engineBackendName()}
+		}
+		if err := assets.ConfigureBundledDirectory(r.RuntimeAssets); err != nil {
+			return finish(err)
+		}
+		if r.Operation == "assets-check" {
+			_, err := assets.Load(context.Background())
+			return finish(err)
 		}
 		if r.Operation == "sap-check" {
 			// Public service setup and synthetic payload only. No account login.
@@ -328,6 +337,14 @@ func classify(operation string, err error) (reason, diagnostic string) {
 	message := strings.ToLower(err.Error())
 	stage := "request"
 	switch {
+	case strings.Contains(message, "bundled apple assets"):
+		stage = "assets-bundle"
+		for _, kind := range []string{"path", "configuration", "missing", "permission", "integrity", "read"} {
+			if strings.Contains(message, "bundled apple assets "+kind) {
+				stage += "-" + kind
+				break
+			}
+		}
 	case strings.Contains(message, "load apple sap assets"):
 		stage = "sap-assets"
 	case strings.Contains(message, "start apple sap runtime"):
@@ -395,6 +412,8 @@ func classify(operation string, err error) (reason, diagnostic string) {
 		return "account-action", diagnostic
 	case stage == "verification":
 		return "verification", diagnostic
+	case strings.HasPrefix(stage, "assets-bundle"):
+		return "bundled-assets", diagnostic
 	case strings.HasPrefix(stage, "provisioning"):
 		return "provisioning", diagnostic
 	case strings.HasPrefix(stage, "sap"):

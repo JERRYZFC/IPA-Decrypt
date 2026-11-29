@@ -55,4 +55,8 @@ iOS 数据位于应用沙盒；Mac 数据位于 Application Support，并设置�
 
 原生 TrollStore 真机尚未验证，完整下载及解密也未因登录截图而视为通过。保留预检；不以移除检查、自动启用 JIT 或改变签名权限替代兼容性验证。详见 [诊断记录](validation/2026-11-29-issue4-diagnostics.json)。
 
-iOS 1.1.1 (10) [兼容候选](IAPPVM_COMPATIBILITY.md) 默认使用原生 TCI 解释器，无需动态可执行内存。原 JIT 构建保留上述预检。主机故障注入及模拟器 SAP 签名已通过；iAppVM / TrollStore 真机完整登录与下载仍待验收。
+iOS 1.1.1 (11) [兼容候选](IAPPVM_COMPATIBILITY.md) 默认使用原生 TCI 解释器，无需动态可执行内存。原 JIT 构建保留上述预检。主机故障注入及模拟器 SAP 签名已通过；iAppVM / TrollStore 真机完整登录与下载仍待验收。
+
+### iAppVM 首次登录资源准备
+
+构建 10 的完整 App 仍可能返回 `login/provisioning-assets`：原生资源首次提取路径未被独立 WebKit 探针覆盖。构建 11 改为读取安装包中的校验资源归档，避免在设备上解析恢复镜像；具体缺失、校验或读取错误返回 `login/assets-bundle-*`。实际 iAppVM 登录、下载与解密尚待维护者验收。

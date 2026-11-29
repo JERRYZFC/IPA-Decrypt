@@ -31,6 +31,9 @@ python3 apps/macos/Tools/build-core.py --work "$PWD/.build-work/native-macos"
 iOS：
 
 ```sh
+# Prepare native Apple resources on the build machine, without signing in.
+(cd apps/macos/ThirdPartySource/ipatool && go run ./cmd/prepare-assets --output "$PWD/../../../../.build-work/apple-store-assets")
+python3 scripts/prepare-store-assets.py --from .build-work/apple-store-assets
 python3 scripts/build-native-ios.py --work "$PWD/.build-work/native-ios"
 ```
 
@@ -147,3 +150,11 @@ python3 scripts/test-unicorn-tci.py
 ```
 
 该测试对测试进程注入 mmap/mprotect 拒绝逻辑并核对拒绝确实生效，不修改系统配置；它不替代 iOS 设备验收。
+
+## iOS 原生登录资源
+
+iOS 1.1.1 (11) 将 7 项原生登录资源放入 `AppleStoreAssets.zip`。资源作为数据读取，避免 Xcode 或重签名工具处理其中的 Mach-O 数据。`dependencies/apple-store-assets.lock.json` 固定每项大小、SHA-256 与原始 Apple 恢复镜像来源；构建准备、最终打包及原生读取均校验资源。
+
+`prepare-assets` 仅在构建机解析已有缓存或从固定 Apple 镜像提取资源，不接收账户信息。已有 v5 资源时可直接使用 `prepare-store-assets.py --from <目录>`。资源归档不提交 Git；构建机需完成该准备步骤，手机端不再执行镜像提取。
+
+iOS Swift 桥接显式传入当前 App 的归档位置，不依赖容器中的 HOME、用户缓存或临时目录。资源缺失或损坏时返回脱敏 `assets-bundle-*` 诊断，不回退到恢复镜像下载。Mac 原有资源解析流程保持不变。

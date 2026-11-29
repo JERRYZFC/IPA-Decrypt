@@ -89,9 +89,10 @@ var legacyFiles = []fileSpec{
 }
 
 type bundleLoader struct {
-	gate      chan struct{}
-	installed *Bundle
-	resolve   func(context.Context) (Bundle, error)
+	bundledDirectory string
+	gate             chan struct{}
+	installed        *Bundle
+	resolve          func(context.Context) (Bundle, error)
 }
 
 var defaultLoader = bundleLoader{gate: make(chan struct{}, 1), resolve: loadBundle}
@@ -277,12 +278,16 @@ func readCacheData(path string, expectedSize int, spec *fileSpec) ([]byte, error
 		return nil, fmt.Errorf("has size %d, expected %d", info.Size(), expectedSize)
 	}
 
-	var reader io.Reader = file
+	return readAssetReader(file, expectedSize, spec)
+}
+
+func readAssetReader(reader io.Reader, expectedSize int, spec *fileSpec) ([]byte, error) {
+	var err error
 
 	var digest hash.Hash
 	if spec != nil {
 		digest = sha256.New()
-		reader = io.TeeReader(file, digest)
+		reader = io.TeeReader(reader, digest)
 	}
 
 	var data []byte
@@ -298,7 +303,7 @@ func readCacheData(path string, expectedSize int, spec *fileSpec) ([]byte, error
 	}
 
 	var extra [1]byte
-	if count, err := io.ReadFull(file, extra[:]); err == nil || count != 0 {
+	if count, err := io.ReadFull(reader, extra[:]); err == nil || count != 0 {
 		return nil, fmt.Errorf("grew beyond expected size %d while being read", expectedSize)
 	} else if !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("verify cached asset length: %w", err)

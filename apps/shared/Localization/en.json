@@ -928,5 +928,8 @@
   "Apple 设备证明会话初始化失败，尚未完成账户验证。请保留诊断码以便排查。": "The Apple device-proof session could not initialize. Account verification has not completed. Keep the diagnostic code for troubleshooting.",
   "Apple 设备证明服务连接或返回数据异常，尚未完成账户验证。请检查网络后重试。": "The Apple device-proof service could not be reached or returned unexpected data. Account verification has not completed. Check your network and retry.",
   "App Store 请求签名未能生成。请保留诊断码以便排查。": "The App Store request signature could not be generated. Keep the diagnostic code for troubleshooting.",
-  "App Store 设备证明阶段失败。当前诊断不足以判断具体原因，不代表账户密码错误。": "The App Store device-proof stage failed. This diagnostic does not identify the exact cause and does not establish a password error."
+  "App Store 设备证明阶段失败。当前诊断不足以判断具体原因，不代表账户密码错误。": "The App Store device-proof stage failed. This diagnostic does not identify the exact cause and does not establish a password error.",
+  "安装包缺少 Apple 登录资源。请使用完整的最新安装包重新导入，保留原有账户数据。": "The installation is missing Apple sign-in resources. Reimport the latest complete package while preserving your account data.",
+  "安装包中的 Apple 登录资源校验失败。请重新下载完整安装包后导入。": "Apple sign-in resources failed verification. Download and import the complete package again.",
+  "无法读取安装包中的 Apple 登录资源。请保留诊断码并反馈安装方式。": "Cannot read the bundled Apple sign-in resources. Include the diagnostic code and installation method in your report."
 }
