@@ -7,9 +7,9 @@
 | Platform | Version | Download | Requirements |
 | --- | --- | --- | --- |
 | macOS | 1.2.0 | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-macOS-1.2.0-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | 1.1.0 | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-iOS-1.1.0-unsigned.ipa) | iOS 16+ · valid signing required |
+| iOS | 1.1.1 | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.1/IPA-Decrypt-iOS-1.1.1-unsigned.ipa) | iOS 16+ · valid signing required |
 
-The apps have independent version numbers. Release `v1.2.0` includes macOS 1.2.0 and iOS 1.1.0.
+The apps have independent version numbers. Release `v1.2.1` includes iOS 1.1.1 and the unchanged macOS 1.2.0 package.
 
 ## Verify downloads
 
@@ -20,7 +20,7 @@ Download the asset and its release's `SHA256SUMS`. To verify a single file from 
 grep 'IPA-Decrypt-macOS-1.2.0-arm64.dmg$' SHA256SUMS | shasum -a 256 -c -
 ```
 
-For iOS, use the checksum file from `v1.2.0` and select `IPA-Decrypt-iOS-1.1.0-unsigned.ipa` instead.
+For iOS, use the checksum file from `v1.2.1` and select `IPA-Decrypt-iOS-1.1.1-unsigned.ipa` instead.
 
 ## macOS
 
@@ -61,10 +61,10 @@ See [known issues](KNOWN_ISSUES.md) for session failures and other limitations. 
 
 ## iOS App Store engine requirements
 
-App Store sign-in and downloads use an embedded engine that needs dynamic-code execution in the current process. A valid signature or a TrollStore installation alone does not establish that capability. `login/unicorn-executable-memory` means the local preflight failed before account verification; it is not an Apple password rejection or evidence of account restrictions.
+iOS 1.1.1 (build 11) uses the TCI interpreter for the native App Store engine, avoiding dynamic executable-memory allocation. Its seven pinned native resource files are bundled and verified, so first sign-in no longer extracts them from a restore image on the device. Apple authentication still needs a network connection.
 
-TrollStore documents a separate [JIT launch feature](https://github.com/opa334/TrollStore/releases/tag/2.0.12) with its own requirements. Compatibility with a particular device, OS and installation configuration must still be verified. Do not treat an iOS Simulator pass as physical-device acceptance.
+The maintainer confirmed successful sign-in in iAppVM. The original TrollStore / iOS 17.0 and LCSign device configurations reported in issues #4 and #3 still need retesting; full download and decryption acceptance is separate.
 
-`login/sap` is a different, historically coarse diagnostic for device-proof setup. New diagnostic builds distinguish resource preparation, runtime startup, session initialization, certificate/setup exchange and request signing. Keep the complete diagnostic code, but never share passwords, verification codes or credential contents. First-use runtime resource preparation can take longer than subsequent attempts and requires network access and available storage.
+`login/unicorn-executable-memory` applies to older JIT builds: update to iOS 1.1.1 first. `login/assets-bundle-*` identifies missing, corrupt or unreadable installation resources. SAP diagnostics distinguish runtime startup, initialization, service exchange and signing. Include the complete diagnostic code and installation method in reports, without passwords, verification codes or credentials.
 
 Local IPA import, credential matching and decryption remain available independently of this login engine.

@@ -20,11 +20,11 @@ See the [credential guide](docs/en/CREDENTIALS.md) for setup and compatibility.
 | Platform | App version | Download | Requirements |
 | --- | --- | --- | --- |
 | macOS | **1.2.0** | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-macOS-1.2.0-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | **1.1.0** | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-iOS-1.1.0-unsigned.ipa) | iOS 16+ · valid signing required |
+| iOS | **1.1.1** | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.1/IPA-Decrypt-iOS-1.1.1-unsigned.ipa) | iOS 16+ · valid signing required |
 
 [All releases and checksums](https://github.com/Re13orn/IPA-Decrypt/releases) · [Installation guide](docs/en/INSTALLATION.md)
 
-Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently. Release `v1.2.0` includes macOS 1.2.0 and iOS 1.1.0.
+Mac releases are ad-hoc signed and **not notarized**. See the installation guide for checksum verification and Apple's instructions for opening downloaded apps. iOS and Mac versions advance independently. Release `v1.2.1` includes iOS 1.1.1 and the unchanged macOS 1.2.0 package.
 
 ## Interface language
 

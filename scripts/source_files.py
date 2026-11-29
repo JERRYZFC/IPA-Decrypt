@@ -5,17 +5,20 @@ import json
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {'.git', '.build', '.build-work', 'dist', '__pycache__', 'xcuserdata', 'DerivedData', 'PythonPackages'}
 BINARY_SUFFIXES = {'.a', '.dylib', '.so', '.wasm', '.ios', '.dmg', '.app', '.p12', '.pfx', '.pem', '.key', '.mobileprovision', '.provisionprofile', '.pyc', '.log'}
+GENERATED_ASSETS = {'apps/ios/App/AppleStoreAssets', 'apps/ios/App/AppleStoreAssets.zip'}
 EXTERNAL = {item["path"] for item in json.loads((ROOT/"dependencies/external-assets.lock.json").read_text())["assets"]}
 def files():
     for current, directories, names in os.walk(ROOT, followlinks=False):
         base=Path(current)
         directories[:]=sorted(d for d in directories if d not in SKIP_DIRS and not d.endswith(('.xcframework','.app'))
-                              and not (base.name=='credential-retrieval' and d=='build'))
+                              and not (base.name=='credential-retrieval' and d=='build')
+                              and (base/d).relative_to(ROOT).as_posix() not in GENERATED_ASSETS)
         for directory in directories:
             if (base/directory).is_symlink():
                 raise ValueError(f'Symlinks forbidden in public source: {(base/directory).relative_to(ROOT)}')
         for name in sorted(names):
             p=base/name; rel=p.relative_to(ROOT)
+            if rel.as_posix() in GENERATED_ASSETS: continue
             if str(rel) in EXTERNAL or str(rel)=='apps/macos/Vendor/unfairplay': continue
             if p.is_symlink(): raise ValueError(f'Symlinks forbidden in public source: {rel}')
             if not p.is_file() or p.name=='.DS_Store': continue

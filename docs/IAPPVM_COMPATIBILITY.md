@@ -1,6 +1,6 @@
 # iAppVM 兼容性适配
 
-状态：iOS 1.1.1 (11) 完整 App 兼容候选已构建；iAppVM 完整登录与下载待验收。
+状态：iOS 1.1.1 (11) 已发布，维护者确认 iAppVM 登录成功；完整下载、解密与其他真机安装环境仍待验收。
 
 ## 当前证据
 
@@ -29,7 +29,7 @@ python3 scripts/build-compatibility-probe.py --platform simulator
 
 模拟器基线：iOS 26.3.1，连续两次 `result=passed`，约 3 秒和 2 秒。设备 arm64 包构建与运行资源校验通过。iAppVM / iOS 18.1.1 探针由维护者报告通过，耗时 7 秒；不以探针结果替代完整 App 验收。
 
-## 完整 App 兼容候选
+## 完整 App 兼容实现
 
 iOS 原生引擎新增 TCI（Tiny Code Interpreter）后端，默认构建使用解释执行，不申请动态可执行内存。沿用现有 Go App Store 协议、账户与会话存储；macOS 引擎保持原状。原 JIT 构建仍保留内存预检，TCI 则执行实际 ARM64 指令与寄存器自检。
 
@@ -42,9 +42,9 @@ iOS 原生引擎新增 TCI（Tiny Code Interpreter）后端，默认构建使用
 - iPhone 与模拟器原生库、完整 iOS App 编译通过；模拟器无账户 SAP 签名成功，返回 `backend=tci`。
 - 离线源代码测试与安装包结构校验通过。
 
-候选：`dist/iappvm-bundled-assets/IPA-Decrypt-iOS-1.1.1-build11-unsigned.ipa`，版本 1.1.1，构建 11。它是完整 App，不是上述独立探针。
+发布：[iOS 1.1.1 未签名 IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.1/IPA-Decrypt-iOS-1.1.1-unsigned.ipa)，构建 11。它是完整 App，不是上述独立探针。
 
-在原有 iAppVM 安装流程中导入候选，依次验证登录、验证码、历史版本、下载及凭据解密，并记录 iAppVM 版本、设备和系统。无需向维护者提供密码、验证码或凭据内容。真机 TrollStore 与 iAppVM 全流程尚未验收，解释器在容器中的内存及性能表现也待实测。
+在原有 iAppVM 安装流程中导入完整安装包，依次验证登录、验证码、历史版本、下载及凭据解密，并记录 iAppVM 版本、设备和系统。无需向维护者提供密码、验证码或凭据内容。维护者已确认 iAppVM 登录成功；真机 TrollStore 与完整下载、解密流程尚未验收，解释器在容器中的内存及性能表现也待实测。
 
 参考：[iAppVM 项目](https://github.com/Re13orn/iAppVM) · [设备签名说明](https://github.com/Re13orn/iAppVM/blob/main/docs/DEVICE-SIGNING.md)
 
@@ -52,6 +52,6 @@ iOS 原生引擎新增 TCI（Tiny Code Interpreter）后端，默认构建使用
 
 维护者在 iAppVM 完整 App 中报告 `login/provisioning-assets`。这与早先的动态执行权限预检错误不同，表示原生登录资源准备失败。该代码未细分下载、临时目录与缓存错误，因此不能据此认定是手机网络或存储问题。此前模拟器 SAP 检查不能排除已有缓存的影响。
 
-构建 11 改为随包提供资源归档，由 Swift 传入当前 App 内的实际路径，Go 逐项校验读取。资源路径不再使用 HOME 或临时目录；安装包检查也覆盖这 7 项原生资源。iAppVM 完整流程仍需重新验收。
+构建 11 改为随包提供资源归档，由 Swift 传入当前 App 内的实际路径，Go 逐项校验读取。资源路径不再使用 HOME 或临时目录；安装包检查也覆盖这 7 项原生资源。后续维护者已确认构建 11 可以登录；下载与解密仍需单独验收。
 
 构建 11 验证：模拟器 iOS 26.3.1 新独立沙盒依次完成 `assets-check`、`provisioning-check`、`sap-check`，三项均返回 `backend=tci`、无错误，合计 6 秒。主机在不可用 HOME / TMPDIR 下读取同一包内资源归档通过；最终 IPA 内 7 项原生资源逐项校验通过。记录见 [构建 11 验证](validation/2026-11-29-ios-bundled-assets.json)。

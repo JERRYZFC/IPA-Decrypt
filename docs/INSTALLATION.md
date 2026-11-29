@@ -4,7 +4,7 @@
 
 | 平台 | 系统要求 | 安装附件 |
 | --- | --- | --- |
-| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.1.0-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.0/IPA-Decrypt-iOS-1.1.0-unsigned.ipa) |
+| iOS | iOS 16 及以上 | [IPA-Decrypt-iOS-1.1.1-unsigned.ipa](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.1/IPA-Decrypt-iOS-1.1.1-unsigned.ipa) |
 | macOS | Apple Silicon · macOS 15 及以上 | `IPA-Decrypt-macOS-1.2.0-arm64.dmg` |
 
 从 [Releases](https://github.com/Re13orn/IPA-Decrypt/releases) 下载附件与对应的 `SHA256SUMS`，在下载目录执行：
@@ -103,10 +103,10 @@ Mac 1.0.9 起随包提供 Unicorn 运行库，校验后从安装包准备缓存�
 
 ## iOS App Store 登录引擎条件
 
-App Store 登录与下载依赖内置设备证明引擎，需要当前进程支持动态代码执行。有效签名或通过 TrollStore 安装本身不能证明已具备该能力。`login/unicorn-executable-memory` 表示本地预检未通过，发生在账户验证前，不是 Apple 返回密码错误，也不能据此判断账户风控。
+iOS 1.1.1（构建 11）使用 TCI 解释器运行原生 App Store 引擎，无需申请动态可执行内存。7 项固定原生资源随安装包提供并校验，首次登录不再在设备上从恢复镜像提取；Apple 账户验证仍需要网络。
 
-TrollStore 官方提供独立的 [JIT 启动功能](https://github.com/opa334/TrollStore/releases/tag/2.0.12)，有额外适用条件；具体设备、系统和安装组合仍需实测。模拟器通过不能替代真机验收。
+维护者已确认 iAppVM 登录成功。#4 的 TrollStore / iOS 17.0 与 #3 的 LCSign 原设备组合仍待回测；完整下载、解密需要单独验收。
 
-`login/sap` 属于另一类设备证明初始化错误，旧版诊断较笼统。新的诊断构建细分运行资源准备、运行时启动、会话初始化、证书／建立交换与请求签名。反馈时保留完整诊断码，不提供密码、验证码或凭据内容。首次运行资源准备可能较慢，需要网络与可用存储。
+旧 JIT 版本出现 `login/unicorn-executable-memory` 时，先更新至 iOS 1.1.1。`login/assets-bundle-*` 表示安装资源缺失、损坏或无法读取。SAP 诊断细分启动、初始化、服务交换和签名阶段。反馈时提供完整诊断码与安装方式，不提供密码、验证码或凭据内容。
 
 本地 IPA 导入、凭据匹配和解密不依赖此登录引擎。

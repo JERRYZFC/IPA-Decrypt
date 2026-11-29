@@ -65,8 +65,17 @@
     "native_resource_archive_unchanged_by_xcode": true
   },
   "pending": [
-    "Full iAppVM login, verification code, historical versions, download and decryption",
-    "Physical TrollStore acceptance"
+    "Full iAppVM historical versions, download and decryption",
+    "Original issue #3 LCSign physical device acceptance",
+    "Original issue #4 TrollStore iOS 17.0 acceptance"
   ],
-  "limitations": "Simulator no-account provisioning success is distinct from physical container full account acceptance."
+  "limitations": "Simulator no-account provisioning success is distinct from physical container full account acceptance.",
+  "maintainer_acceptance": {
+    "reported": "2026-11-29",
+    "environment": "iAppVM",
+    "candidate": "iOS 1.1.1 (11)",
+    "login": "passed, maintainer reported",
+    "exact_device_and_iappvm_version": "not provided",
+    "scope": "Login only; downloads and decryption were not included in this confirmation."
+  }
 }
