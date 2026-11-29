@@ -1,6 +1,6 @@
 {
   "release": "v1.2.0",
-  "status": "candidate; final GUI restart checks pending Mac unlock",
+  "status": "local build, resource, regression and bilingual interface checks passed",
   "macos": {
     "version": "1.2.0",
     "build": "12",
@@ -23,7 +23,7 @@
       "live_english_switch": "passed; sidebar rows, credentials and extraction labels updated",
       "system_fallback": "passed; Chinese system language restored",
       "search_and_store_region_preserved": "passed",
-      "restart_and_native_menu_language": "pending locked Mac"
+      "restart_and_native_menu_language": "passed; English saved across quit/relaunch, File/Edit/View/Window/Help and Settings window in English; System Default immediately restored Chinese"
     }
   },
   "ios": {
@@ -31,7 +31,7 @@
     "build": "8",
     "device_release_build_and_package": "passed",
     "simulator_debug_build": "passed; iOS 26.3",
-    "ui": "Earlier preview verified Chinese/English switching, retained form/search inputs and unchanged region. Final binary installed in isolated simulator profile; restart GUI check pending Mac unlock."
+    "ui": "passed on iOS 26.3 Simulator in an isolated app profile: English retained after force quit/relaunch, account controls, Local IPA and credential management translated, System Default restored Chinese. Earlier live checks retained form/search inputs and Store region."
   },
   "localization": {
     "catalog_entries": 923,
@@ -48,6 +48,6 @@
   },
   "limits": [
     "No real Apple account, device SSH, download, or decryption acceptance in this localization validation.",
-    "Final GUI restart checks are pending; candidate is not yet publicly released."
+    "iOS physical-device bilingual acceptance was not performed."
   ]
 }
