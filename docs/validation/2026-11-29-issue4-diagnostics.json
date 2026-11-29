@@ -24,5 +24,26 @@
     "The reported login/sap account attempt was not repeated; its specific failing substage is not established.",
     "No automatic JIT activation, entitlement change or removal of preflight protection.",
     "The existing public release is unchanged."
-  ]
+  ],
+  "user_reported_followup": {
+    "source": "Maintainer-provided screenshots and qualified report; not independently repeated with an account by the coding agent",
+    "vphone": {
+      "system": "iOS 26.1.0",
+      "result": "User reports login appears to work; account selection visible. Full download/decryption workflow not established."
+    },
+    "simulator": {
+      "system": "iOS 26.3",
+      "result": "User reports login appears to work; account selection visible. Independent no-account SAP check is separately recorded above."
+    },
+    "iAppVM": {
+      "result": "Local preflight rejected the current process before account verification",
+      "diagnostic": "login/unicorn-executable-memory phase=5 errno=13 page=16384",
+      "interpretation": "First dirty-page RX transition and subsequent RW transition passed; second dirty-page RX transition returned EACCES. This identifies the failing transition, not the underlying signing/debug/container configuration.",
+      "version_and_host_os": "Not provided; do not generalize to all iAppVM versions or configurations."
+    },
+    "native_TrollStore_device": {
+      "result": "not tested",
+      "issue4_status": "Physical-device compatibility remains unresolved"
+    }
+  }
 }
