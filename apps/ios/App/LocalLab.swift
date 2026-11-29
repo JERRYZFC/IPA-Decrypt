@@ -1113,12 +1113,16 @@ struct AccountBook: Codable {
             default: message = "Apple 未完成登录所需的设备注册。"
             }
         case "runtime":
-            if response.diagnostic == "login/unicorn-executable-memory" {
-                message = "当前环境无法安全启动 App Store 设备证明引擎，此操作已停止。你仍可导入凭据并处理本地 IPA。"
+            if response.diagnostic?.split(separator: " ").first == "login/unicorn-executable-memory" {
+                message = "App Store 登录引擎所需的动态代码执行检查未通过，尚未提交账户验证。签名或通过 TrollStore 安装本身不保证可运行此引擎；你仍可导入凭据并处理本地 IPA。"
             } else {
                 message = "IPA 解密 的设备证明运行库初始化失败。"
             }
-        case "endpoint": message = "Apple 登录接口未返回可用会话。"
+        case "sap":
+            message = StoreEngineFailure.message(for: response.diagnostic)
+        case "endpoint":
+            message = response.diagnostic?.split(separator: " ").first == "login/sap"
+                ? StoreEngineFailure.message(for: response.diagnostic) : "Apple 登录接口未返回可用会话。"
         case "transport": message = "连接 Apple 登录服务失败。请检查网络后重试。"
         case "login": message = "App Store 登录没有完成。"
         default: message = "ipatool 请求失败。请检查 Apple 账户授权、网络和可用存储。"

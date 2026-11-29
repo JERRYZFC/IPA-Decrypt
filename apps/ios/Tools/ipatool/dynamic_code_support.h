@@ -1,6 +1,7 @@
 #ifndef IPALAB_DYNAMIC_CODE_SUPPORT_H
 #define IPALAB_DYNAMIC_CODE_SUPPORT_H
 
+#include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/mman.h>
@@ -16,37 +17,60 @@ typedef struct {
     int (*release)(void *, size_t);
 } ipalab_memory_operations;
 
-static int ipalab_probe_dynamic_code(const ipalab_memory_operations *ops) {
+typedef struct {
+    int supported;
+    int phase; /* 1 configuration, 2 allocate, 3 first RX, 4 rewrite, 5 second RX, 6 release */
+    int error_number;
+    size_t page_size;
+} ipalab_dynamic_code_result;
+
+static ipalab_dynamic_code_result ipalab_probe_dynamic_code_details(const ipalab_memory_operations *ops) {
+    ipalab_dynamic_code_result result = {0, 1, 0, ops ? ops->page_size : 0};
     if (!ops || !ops->page_size || ops->page_size > IPALAB_PROBE_BYTES ||
         IPALAB_PROBE_BYTES % ops->page_size || !ops->allocate ||
-        !ops->protect || !ops->release) return 0;
+        !ops->protect || !ops->release) return result;
+    errno = 0;
     void *page = ops->allocate(IPALAB_PROBE_BYTES);
-    if (page == MAP_FAILED || !page) return 0;
-    int supported = 0;
+    if (page == MAP_FAILED || !page) {
+        result.phase = 2; result.error_number = errno; return result;
+    }
     volatile unsigned char *bytes = (volatile unsigned char *)page;
-    /* An untouched RW mapping can accept RX even when dirty pages cannot.
-     * Touch every page, then repeat the engine's write/execute cycle. Never
-     * request RWX, execute this mapping, or attempt to change entitlements. */
+    /* Preserve the engine's dirty-page W/RX cycle. Diagnostics never relax
+     * protections, request RWX, or attempt to enable JIT. */
     for (int cycle = 0; cycle < 2; ++cycle) {
-        if (cycle && ops->protect(page, IPALAB_PROBE_BYTES, PROT_READ | PROT_WRITE)) goto done;
+        if (cycle) {
+            errno = 0;
+            if (ops->protect(page, IPALAB_PROBE_BYTES, PROT_READ | PROT_WRITE)) {
+                result.phase = 4; result.error_number = errno; goto done;
+            }
+        }
         for (size_t offset = 0; offset < IPALAB_PROBE_BYTES; offset += ops->page_size)
             bytes[offset] = (unsigned char)(0xa5 + cycle);
-        if (ops->protect(page, IPALAB_PROBE_BYTES, PROT_READ | PROT_EXEC)) goto done;
+        errno = 0;
+        if (ops->protect(page, IPALAB_PROBE_BYTES, PROT_READ | PROT_EXEC)) {
+            result.phase = cycle ? 5 : 3; result.error_number = errno; goto done;
+        }
     }
-    supported = 1;
+    result.supported = 1; result.phase = 0;
 done:
-    if (ops->release(page, IPALAB_PROBE_BYTES)) supported = 0;
-    return supported;
+    errno = 0;
+    if (ops->release(page, IPALAB_PROBE_BYTES) && result.supported) {
+        result.supported = 0; result.phase = 6; result.error_number = errno;
+    }
+    return result;
+}
+static int ipalab_probe_dynamic_code(const ipalab_memory_operations *ops) {
+    return ipalab_probe_dynamic_code_details(ops).supported;
 }
 
 static void *ipalab_probe_allocate(size_t size) {
     return mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
 }
-static int ipalab_can_execute_dynamic_code(void) {
+static ipalab_dynamic_code_result ipalab_dynamic_code_status(void) {
     const int size = getpagesize();
     const ipalab_memory_operations ops = {
         size > 0 ? (size_t)size : 0, ipalab_probe_allocate, mprotect, munmap
     };
-    return ipalab_probe_dynamic_code(&ops);
+    return ipalab_probe_dynamic_code_details(&ops);
 }
 #endif

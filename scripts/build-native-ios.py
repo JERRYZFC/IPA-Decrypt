@@ -19,6 +19,9 @@ def main():
  shutil.copytree(SOURCE/'ipatool',go,ignore=shutil.ignore_patterns('.git','*.a','__pycache__'))
  shutil.copyfile(BASE/'Tools/ipatool/main.go',go/'ipalabbridge/main.go')
  shutil.copyfile(BASE/'Tools/ipatool/dynamic_code_support.h',go/'ipalabbridge/dynamic_code_support.h')
+ for test in (BASE/'Tools/ipatool/tests').glob('*_test.go'):
+  shutil.copyfile(test,go/'ipalabbridge'/test.name)
+ run('go','test','-run','^TestSAPFailureStages$','./ipalabbridge',cwd=go)
  with tarfile.open(BASE/'Tools/ipatool/unicorn/unicorn-2.1.4.tgz') as t:t.extractall(w,filter='data')
  unicorn=w/'unicorn-2.1.4';run('patch','-p1','-i',BASE/'Tools/ipatool/unicorn/unicorn-ios.patch',cwd=unicorn)
  auth_options=[];go_options=[]

@@ -9,7 +9,7 @@ static int fail_at, protection_calls, releases, allocation_failure;
 static void *allocation;
 static void *allocate_memory(size_t size) {
     assert(size == IPALAB_PROBE_BYTES);
-    if (allocation_failure) return MAP_FAILED;
+    if (allocation_failure) { errno = ENOMEM; return MAP_FAILED; }
     allocation = calloc(1, size);
     assert(allocation);
     return allocation;
@@ -23,21 +23,26 @@ static int protect_memory(void *page, size_t size, int protection) {
     unsigned char expected = protection_calls == 3 ? 0xa6 : 0xa5;
     for (size_t i = 0; i < size; i += page_size)
         assert(((unsigned char *)page)[i] == expected);
-    return protection_calls == fail_at ? -1 : 0;
+    if (protection_calls == fail_at) { errno = EACCES; return -1; }
+    return 0;
 }
 static int release_memory(void *page, size_t size) {
     assert(page == allocation && size == IPALAB_PROBE_BYTES);
     ++releases;
     free(page);
     allocation = NULL;
+    errno = EIO; /* Cleanup must not overwrite a captured protection error. */
     return 0;
 }
 static void run_case(int fail, int failed_allocation, size_t pages) {
     fail_at = fail; allocation_failure = failed_allocation; page_size = pages;
     protection_calls = releases = 0;
     const ipalab_memory_operations ops = {pages, allocate_memory, protect_memory, release_memory};
-    int result = ipalab_probe_dynamic_code(&ops);
-    assert(result == (!fail && !failed_allocation));
+    ipalab_dynamic_code_result result = ipalab_probe_dynamic_code_details(&ops);
+    assert(result.supported == (!fail && !failed_allocation));
+    assert(result.page_size == pages);
+    assert(result.phase == (failed_allocation ? 2 : (fail ? fail + 2 : 0)));
+    assert(result.error_number == (failed_allocation ? ENOMEM : (fail ? EACCES : 0)));
     assert(protection_calls == (failed_allocation ? 0 : (fail ? fail : 3)));
     assert(releases == !failed_allocation);
     assert(allocation == NULL);

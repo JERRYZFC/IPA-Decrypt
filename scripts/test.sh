@@ -10,6 +10,8 @@ cmp "$root/apps/ios/App/AppLanguagePicker.swift" "$mac/App/AppLanguagePicker.swi
 swiftc -parse-as-library "$mac/App/Localization.swift" "$root/tests/LocalizationTests.swift" -o "$out/localization"
 "$out/localization" "$root/apps/shared/Localization/en.json"
 python3 "$root/scripts/check-localization.py"
+swiftc -parse-as-library "$root/apps/ios/App/StoreEngineFailure.swift" "$root/tests/StoreEngineFailureTests.swift" -o "$out/store-engine-failure"
+"$out/store-engine-failure"
 clang -Wall -Wextra -Werror -Wno-unused-function "$root/tests/dynamic_code_support_tests.c" -o "$out/dynamic-code-support"
 "$out/dynamic-code-support"
 swiftc -parse-as-library "$mac/App/AppCatalog.swift" "$mac/App/MacQueueModels.swift" "$mac/Tools/Tests/MacQueueTests.swift" -o "$out/mac-queue"

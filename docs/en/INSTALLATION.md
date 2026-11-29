@@ -58,3 +58,13 @@ Mac 1.0.9 includes Unicorn 2.1.4 and verifies both its archive and library hashe
 | `login/unicorn-link`, `login/unicorn-execution`, or `login/unicorn-executable-memory` | Report the full diagnostic, app version, chip, and macOS version for loading/execution investigation. |
 
 See [known issues](KNOWN_ISSUES.md) for session failures and other limitations. Keep passwords, verification codes, session files, and real credentials out of reports.
+
+## iOS App Store engine requirements
+
+App Store sign-in and downloads use an embedded engine that needs dynamic-code execution in the current process. A valid signature or a TrollStore installation alone does not establish that capability. `login/unicorn-executable-memory` means the local preflight failed before account verification; it is not an Apple password rejection or evidence of account restrictions.
+
+TrollStore documents a separate [JIT launch feature](https://github.com/opa334/TrollStore/releases/tag/2.0.12) with its own requirements. Compatibility with a particular device, OS and installation configuration must still be verified. Do not treat an iOS Simulator pass as physical-device acceptance.
+
+`login/sap` is a different, historically coarse diagnostic for device-proof setup. New diagnostic builds distinguish resource preparation, runtime startup, session initialization, certificate/setup exchange and request signing. Keep the complete diagnostic code, but never share passwords, verification codes or credential contents. First-use runtime resource preparation can take longer than subsequent attempts and requires network access and available storage.
+
+Local IPA import, credential matching and decryption remain available independently of this login engine.

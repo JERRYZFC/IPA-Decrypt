@@ -100,3 +100,13 @@ Mac 1.0.9 起随包提供 Unicorn 运行库，校验后从安装包准备缓存�
 | `login/unicorn-link` / `login/unicorn-execution` / `login/unicorn-executable-memory` | 提供 App 版本、芯片、macOS 版本及完整诊断码；需继续排查动态加载或执行环境。 |
 
 旧版只有“初始化失败”提示时，先更新至 1.0.9 或更高版本。反馈时无需提供密码、验证码、会话文件或凭据内容。
+
+## iOS App Store 登录引擎条件
+
+App Store 登录与下载依赖内置设备证明引擎，需要当前进程支持动态代码执行。有效签名或通过 TrollStore 安装本身不能证明已具备该能力。`login/unicorn-executable-memory` 表示本地预检未通过，发生在账户验证前，不是 Apple 返回密码错误，也不能据此判断账户风控。
+
+TrollStore 官方提供独立的 [JIT 启动功能](https://github.com/opa334/TrollStore/releases/tag/2.0.12)，有额外适用条件；具体设备、系统和安装组合仍需实测。模拟器通过不能替代真机验收。
+
+`login/sap` 属于另一类设备证明初始化错误，旧版诊断较笼统。新的诊断构建细分运行资源准备、运行时启动、会话初始化、证书／建立交换与请求签名。反馈时保留完整诊断码，不提供密码、验证码或凭据内容。首次运行资源准备可能较慢，需要网络与可用存储。
+
+本地 IPA 导入、凭据匹配和解密不依赖此登录引擎。

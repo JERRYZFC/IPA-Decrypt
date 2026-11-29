@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http/cookiejar"
 	"reflect"
 	"regexp"
@@ -21,6 +22,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/majd/ipatool/v2/internal/sap"
 	"github.com/majd/ipatool/v2/internal/sap/unicorn"
 	"github.com/majd/ipatool/v2/internal/storeauth"
 	"github.com/majd/ipatool/v2/pkg/appstore"
@@ -98,8 +100,9 @@ func IPAToolTransferProgress(received, total *C.int64_t) {
 // Exercise the same dynamically looked-up ARM64 engine used for Apple SAP.
 // No credentials, Apple requests or persistent state are needed.
 func checkRuntime() string {
-	if C.ipalab_can_execute_dynamic_code() == 0 {
-		return "login/unicorn-executable-memory"
+	probe := C.ipalab_dynamic_code_status()
+	if probe.supported == 0 {
+		return fmt.Sprintf("login/unicorn-executable-memory phase=%d errno=%d page=%d", int(probe.phase), int(probe.error_number), int(probe.page_size))
 	}
 	engine, err := unicorn.New(context.Background())
 	if err != nil {
@@ -166,12 +169,29 @@ func call(r request) response {
 	}
 	var backend appstore.AppStore
 	switch r.Operation {
-	case "runtime-check", "provisioning-check", "login", "download", "acquire", "versions", "version-info":
+	case "runtime-check", "sap-check", "provisioning-check", "login", "download", "acquire", "versions", "version-info":
 		if issue := checkRuntime(); issue != "" {
 			return response{Error: true, Reason: "runtime", Diagnostic: issue}
 		}
 		if r.Operation == "runtime-check" {
 			return response{}
+		}
+		if r.Operation == "sap-check" {
+			// Public service setup and synthetic payload only. No account login.
+			backend = newBackend("02:00:00:00:00:01", state, true)
+			bag, err := backend.Bag(appstore.BagInput{})
+			if err != nil {
+				return finish(err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+			defer cancel()
+			signer, err := sap.NewSigner(ctx, sap.Config{SetupURL: bag.SAPConfig.SetupURL, CertificateURL: bag.SAPConfig.CertificateURL, Version: bag.SAPConfig.Version, HardwareID: []byte{2, 0, 0, 0, 0, 1}})
+			if err != nil {
+				return finish(err)
+			}
+			defer signer.Close()
+			_, err = signer.Sign([]byte("IPA Decrypt no-account SAP diagnostic"))
+			return finish(err)
 		}
 		if r.Operation == "provisioning-check" {
 			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
@@ -292,6 +312,20 @@ func classify(operation string, err error) (reason, diagnostic string) {
 	message := strings.ToLower(err.Error())
 	stage := "request"
 	switch {
+	case strings.Contains(message, "load apple sap assets"):
+		stage = "sap-assets"
+	case strings.Contains(message, "start apple sap runtime"):
+		stage = "sap-runtime"
+	case strings.Contains(message, "initialize apple sap session"):
+		stage = "sap-initialize"
+	case strings.Contains(message, "fetch sap certificate") || strings.Contains(message, "missing sign-sap-setup-cert"):
+		stage = "sap-certificate"
+	case strings.Contains(message, "create sap setup message") || strings.Contains(message, "sap setup entered"):
+		stage = "sap-exchange"
+	case strings.Contains(message, "exchange sap setup message") || strings.Contains(message, "complete sap setup") || strings.Contains(message, "sap setup completed") || strings.Contains(message, "missing sign-sap-setup-buffer"):
+		stage = "sap-setup"
+	case strings.Contains(message, "sign apple request"):
+		stage = "sap-sign"
 	case strings.Contains(message, "anisette assets"):
 		stage = "provisioning-assets"
 	case strings.Contains(message, "anisette runtime"):
@@ -347,7 +381,9 @@ func classify(operation string, err error) (reason, diagnostic string) {
 		return "verification", diagnostic
 	case strings.HasPrefix(stage, "provisioning"):
 		return "provisioning", diagnostic
-	case stage == "sap", stage == "endpoint", strings.Contains(diagnostic, " HTTP "):
+	case strings.HasPrefix(stage, "sap"):
+		return "sap", diagnostic
+	case stage == "endpoint", strings.Contains(diagnostic, " HTTP "):
 		return "endpoint", diagnostic
 	default:
 		var transport *http.TransportError

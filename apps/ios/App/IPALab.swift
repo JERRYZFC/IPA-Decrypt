@@ -32,7 +32,7 @@ import UniformTypeIdentifiers
                 fflush(stdout)
             }
         }
-        if let check = ["runtime-check", "provisioning-check"].first(where: { arguments.contains("--ipatool-\($0)") }) {
+        if let check = ["runtime-check", "sap-check", "provisioning-check"].first(where: { arguments.contains("--ipatool-\($0)") }) {
             DispatchQueue.global(qos: .utility).async {
                 "{\"operation\":\"\(check)\"}".withCString { request in
                     guard let response = IPAToolCall(UnsafeMutablePointer(mutating: request)) else {
