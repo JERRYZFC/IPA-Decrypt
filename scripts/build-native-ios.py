@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE=ROOT/'apps/ios';SOURCE=ROOT/'apps/macos/ThirdPartySource'
 def run(*args,**kw):subprocess.run([str(x) for x in args],check=True,**kw)
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--work',type=Path,required=True);a=p.parse_args();w=a.work.resolve();w.mkdir(parents=True,exist_ok=True)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--work',type=Path,required=True);p.add_argument('--engine',choices=['tci','native'],default='tci');a=p.parse_args();w=a.work.resolve();w.mkdir(parents=True,exist_ok=True)
  run(sys.executable,ROOT/'scripts/verify-dependencies.py')
  mb=w/'mbedtls-3.6.5'
  if not mb.exists():
@@ -23,7 +23,7 @@ def main():
   shutil.copyfile(test,go/'ipalabbridge'/test.name)
  run('go','test','-run','^TestSAPFailureStages$','./ipalabbridge',cwd=go)
  with tarfile.open(BASE/'Tools/ipatool/unicorn/unicorn-2.1.4.tgz') as t:t.extractall(w,filter='data')
- unicorn=w/'unicorn-2.1.4';run('patch','-p1','-i',BASE/'Tools/ipatool/unicorn/unicorn-ios.patch',cwd=unicorn)
+ unicorn=w/'unicorn-2.1.4';run(sys.executable,ROOT/'scripts/prepare-unicorn-ios.py',unicorn,'--engine',a.engine)
  auth_options=[];go_options=[]
  for sdk,target in [('iphoneos','arm64-apple-ios16.0'),('iphonesimulator','arm64-apple-ios16.0-simulator')]:
   dest=w/sdk;dest.mkdir(exist_ok=True)

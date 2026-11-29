@@ -73,4 +73,14 @@ static ipalab_dynamic_code_result ipalab_dynamic_code_status(void) {
     };
     return ipalab_probe_dynamic_code_details(&ops);
 }
+/* Native iOS links this identity from the same uc.c object as uc_version.
+ * A host-only classifier test has no linked iOS library and remains JIT mode. */
+static int ipalab_engine_backend(void) {
+#if defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)
+    extern int uc_ipa_uses_tci(void);
+    return uc_ipa_uses_tci();
+#else
+    return 0;
+#endif
+}
 #endif

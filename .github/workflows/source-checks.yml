@@ -15,5 +15,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_release_inputs.py
           python3 -m unittest discover -s tests -p test_installation_bundle.py
           bash scripts/test.sh
+      - name: TCI under denied dynamic executable mappings
+        run: python3 scripts/test-unicorn-tci.py
 # Full app builds need native artifacts and licensed runtime provisioning first.
 # No signing secrets, real Apple login or device SSH credentials are used here.

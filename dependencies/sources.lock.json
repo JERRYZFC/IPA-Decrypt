@@ -120,6 +120,30 @@
     {
       "path": "dependencies/unicorn-macos-arm64.lock.json",
       "sha256": "c45fea9c8d682c2a8d11f1f2aac69ff6acd3c36fd6c89207b13691e0a67af373"
+    },
+    {
+      "path": "apps/ios/Tools/ipatool/unicorn/unicorn-tci.patch",
+      "sha256": "067874537cb595a11196546652fa49d95755eda9b93e5bb0391c00a5b8ff05d8"
+    },
+    {
+      "path": "apps/ios/Tools/ipatool/unicorn/engine_backend.inc",
+      "sha256": "8395b0d9c5360afb11293044ec050bedbabc3aebe034bb0601bf7c330619e4f6"
+    },
+    {
+      "path": "dependencies/qemu-tci.lock.json",
+      "sha256": "5c7ca0fc8ff35564fb8b32364c163f372474a7da931cbd86e906944d96a8cc38"
+    },
+    {
+      "path": "apps/ios/Tools/ipatool/unicorn/tci/tcg/tci/tcg-target.inc.c",
+      "sha256": "4c63d656f87b8a15f2b7828b24530c0b5f31f9d6fde932e4a6364a4a666296eb"
+    },
+    {
+      "path": "apps/ios/Tools/ipatool/unicorn/tci/tcg/tci.c",
+      "sha256": "35796a4f3ee883fdfb7ea25ced049544bf87fa1c42c6c4f99f2cf179d0a1bb39"
+    },
+    {
+      "path": "apps/ios/Tools/ipatool/unicorn/tci/tcg/tci/tcg-target.h",
+      "sha256": "9440020dbbef4b25dbfc8e6aef4fd1e6b6fbe301994af432bafe7da579fb5638"
     }
   ]
 }

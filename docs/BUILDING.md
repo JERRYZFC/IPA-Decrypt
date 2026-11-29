@@ -135,3 +135,15 @@ Mac 运行检查包含空 HOME、禁止网络条件下的设备证明引擎执�
 两端共用 `apps/shared/Localization/en.json`，以中文界面文案为键、英文为值；插值使用 `{0}` 等位置占位符。`Localization.swift` 与 `AppLanguagePicker.swift` 在两端保持一致。仅在展示边界本地化，持久化任务状态、账户标识和诊断码保持原值。
 
 新增文案时同步补充英文并运行 `python3 scripts/check-localization.py`、`bash scripts/test.sh`。系统权限提示与应用名称位于 `apps/shared/LocalizedInfo`；构建时作为顶层 `.lproj` 资源加入两端安装包。安装校验会拒绝缺少语言资源的包。
+
+## iOS 解释器后端
+
+`build-native-ios.py` 默认使用 `--engine tci`，从锁定的 Unicorn 2.1.4、QEMU 5.0.0 TCI 源文件及集成补丁构建。字节码解释执行无需动态可执行内存；Mac 构建不受影响。`--engine native` 仅用于原 JIT 后端对照构建，保留运行时权限预检。
+
+Darwin 主机回归（需要 CMake、Ninja、Clang）：
+
+```sh
+python3 scripts/test-unicorn-tci.py
+```
+
+该测试对测试进程注入 mmap/mprotect 拒绝逻辑并核对拒绝确实生效，不修改系统配置；它不替代 iOS 设备验收。

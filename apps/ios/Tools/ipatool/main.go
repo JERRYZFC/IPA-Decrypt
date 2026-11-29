@@ -100,9 +100,17 @@ func IPAToolTransferProgress(received, total *C.int64_t) {
 // Exercise the same dynamically looked-up ARM64 engine used for Apple SAP.
 // No credentials, Apple requests or persistent state are needed.
 func checkRuntime() string {
-	probe := C.ipalab_dynamic_code_status()
-	if probe.supported == 0 {
-		return fmt.Sprintf("login/unicorn-executable-memory phase=%d errno=%d page=%d", int(probe.phase), int(probe.error_number), int(probe.page_size))
+	mode := C.ipalab_engine_backend()
+	if mode != 0 && mode != 1 {
+		return "login/unicorn-backend"
+	}
+	// TCI interprets data bytecode and never needs writable/executable pages.
+	// Keep the original protection probe for builds linked to the JIT backend.
+	if mode == 0 {
+		probe := C.ipalab_dynamic_code_status()
+		if probe.supported == 0 {
+			return fmt.Sprintf("login/unicorn-executable-memory phase=%d errno=%d page=%d", int(probe.phase), int(probe.error_number), int(probe.page_size))
+		}
 	}
 	engine, err := unicorn.New(context.Background())
 	if err != nil {
@@ -122,6 +130,13 @@ func checkRuntime() string {
 	return ""
 }
 
+func engineBackendName() string {
+	if C.ipalab_engine_backend() == 1 {
+		return "tci"
+	}
+	return "native-jit"
+}
+
 type loginChallenge struct {
 	email, device string
 	backend       appstore.AppStore
@@ -134,6 +149,7 @@ type request struct {
 	State                                                                  keychain
 }
 type response struct {
+	Backend        string         `json:"backend,omitempty"`
 	State          keychain       `json:"state,omitempty"`
 	Apps           []appstore.App `json:"apps,omitempty"`
 	Error          bool           `json:"error,omitempty"`
@@ -159,7 +175,7 @@ func call(r request) response {
 	if state == nil {
 		state = make(keychain)
 	}
-	out := response{State: state}
+	out := response{State: state, Backend: engineBackendName()}
 	finish := func(err error) response {
 		if err != nil {
 			out.Error = true
@@ -174,7 +190,7 @@ func call(r request) response {
 			return response{Error: true, Reason: "runtime", Diagnostic: issue}
 		}
 		if r.Operation == "runtime-check" {
-			return response{}
+			return response{Backend: engineBackendName()}
 		}
 		if r.Operation == "sap-check" {
 			// Public service setup and synthetic payload only. No account login.

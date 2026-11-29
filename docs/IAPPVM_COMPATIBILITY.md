@@ -1,12 +1,12 @@
 # iAppVM 兼容性适配
 
-状态：重点兼容目标，正在验证替代运行时。尚未宣称 App Store 全流程兼容。
+状态：iOS 1.1.1 (10) 完整 App 兼容候选已构建；iAppVM 完整登录与下载待验收。
 
 ## 当前证据
 
 当前 iAppVM 运行组合返回 `login/unicorn-executable-memory phase=5 errno=13 page=16384`：首次写入后切为 RX 成功，切回 RW 并再次写入后，第二次 RX 被拒绝。原生 Unicorn 也需要重复切换，移除预检不能解决该路径。
 
-iAppVM 基于 LiveContainer。应用加载成功与运行中反复生成代码是不同能力。适配优先在 IPA Decrypt 内验证 WebKit / WebAssembly 加密后端，不依赖用户为 Guest 更改签名权限或调试状态。
+iAppVM 基于 LiveContainer。应用加载成功与运行中反复生成代码是不同能力。WebKit / WebAssembly 独立探针已由维护者在 iAppVM / iOS 18.1.1 报告通过：legacy SAP 固定文本签名耗时 7 秒。此结果只验证探针覆盖的加密能力。
 
 ## 独立兼容性探针
 
@@ -27,12 +27,23 @@ python3 scripts/build-compatibility-probe.py --platform simulator
 2. `amd-headers`：WebAssembly 设备证明上下文；空状态允许返回需要注册的状态。
 3. `sap-sign-legacy`：与 App Store 相应的 legacy SAP 建立及固定文本签名。
 
-模拟器基线：iOS 26.3.1，连续两次 `result=passed`，约 3 秒和 2 秒。设备 arm64 包构建与运行资源校验通过。iAppVM 上的探针结果待补充；不以模拟器结果代替容器真机验收。
+模拟器基线：iOS 26.3.1，连续两次 `result=passed`，约 3 秒和 2 秒。设备 arm64 包构建与运行资源校验通过。iAppVM / iOS 18.1.1 探针由维护者报告通过，耗时 7 秒；不以探针结果替代完整 App 验收。
 
-## 后续接入条件
+## 完整 App 兼容候选
 
-探针通过不等同于 App Store 已适配。完整兼容后端仍需覆盖 AMD 注册与持久化、SAP 签名、kbSync、账户身份隔离，以及登录、验证码、授权、历史版本、下载和解密。现有 App Store 流程仍使用原生引擎及预检；TestFlight 的默认签名操作保持原有行为。
+iOS 原生引擎新增 TCI（Tiny Code Interpreter）后端，默认构建使用解释执行，不申请动态可执行内存。沿用现有 Go App Store 协议、账户与会话存储；macOS 引擎保持原状。原 JIT 构建仍保留内存预检，TCI 则执行实际 ARM64 指令与寄存器自检。
 
-能力选择应依据实际运行结果，不通过 App 名称或容器名称猜测。兼容路径失败时保留具体诊断，不静默反复登录、不混用 App Store / TestFlight 状态。
+选择该方案是因为完整 App Store 请求构造同样依赖原生引擎；仅替换 WebKit SAP 签名不足以覆盖全流程。
+
+已完成：
+
+- 主机注入测试拒绝所有新增 PROT_EXEC 映射与保护变更后，TCI 指令、内存、钩子、嵌套引擎及重复执行通过；原 JIT 对照失败。此为故障注入，不等同于 iOS 内核权限环境。
+- 同一拒绝条件下，kbSync、无账户 AMD 注册、36 项框架请求构造及引擎／钩子／超时检查通过。
+- iPhone 与模拟器原生库、完整 iOS App 编译通过；模拟器无账户 SAP 签名成功，返回 `backend=tci`。
+- 离线源代码测试与安装包结构校验通过。
+
+候选：`dist/iappvm-compatibility/IPA-Decrypt-iOS-1.1.1-unsigned.ipa`，版本 1.1.1，构建 10。它是完整 App，不是上述独立探针。
+
+在原有 iAppVM 安装流程中导入候选，依次验证登录、验证码、历史版本、下载及凭据解密，并记录 iAppVM 版本、设备和系统。无需向维护者提供密码、验证码或凭据内容。真机 TrollStore 与 iAppVM 全流程尚未验收，解释器在容器中的内存及性能表现也待实测。
 
 参考：[iAppVM 项目](https://github.com/Re13orn/iAppVM) · [设备签名说明](https://github.com/Re13orn/iAppVM/blob/main/docs/DEVICE-SIGNING.md)

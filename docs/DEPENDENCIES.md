@@ -22,7 +22,7 @@
 
 - `dependencies/unicorn-macos-arm64.lock.json`：Mac 设备证明引擎 wheel 的固定 URL、归档哈希及动态库哈希，构建时获取并随包分发。
 
-- `dependencies/sources.lock.json`：9 套源树的确定性摘要、8 个源码归档/patch/Go/运行库锁输入。已补丁快照依靠树摘要验证，revision 用于标识上游基线。
+- `dependencies/sources.lock.json`：9 套源树的确定性摘要、14 个源码归档/patch/Go/运行库锁输入。已补丁快照依靠树摘要验证，revision 用于标识上游基线。
 - `dependencies/go-modules.lock.json`：完整模块图及实际导入标记；原始 go.sum 继续负责下载校验。未下载模块没有 root notice 不表示上游没有许可。
 - `dependencies/python-runtime.lock.json`：standalone Python 构建、URL、SHA-256，校验值来源为固定 uv 0.12.9 元数据。
 - `dependencies/python-macos-arm64.lock.json` / `requirements-macos-arm64.lock`：精确 wheel 和 `--require-hashes`。
@@ -51,3 +51,7 @@ Mac `ipatool/internal/store/profile/data_generated.go` 虽然扩展名是 `.go`�
 UnfairPlay 固定至 `d7503082a59e3dcfdd3ea7a70434dcecaaaf07df`，源码位于 `apps/macos/ThirdPartySource/UnfairPlay`，树摘要记录在 `dependencies/sources.lock.json`。原生库构建入口同时以固定 Go 工具链生成 `Vendor/unfairplay`，打包至 `Resources/bin/unfairplay`。该生成文件不进入源码导出。
 
 上游声明为 MIT，DarkPhoenix 部分保留 Apache-2.0，macOSFairFree 部分保留 MIT；对应许可证与 NOTICE 随源码和 App 一并分发。运行时不联网下载额外工具。
+
+## iOS TCI 来源
+
+`dependencies/qemu-tci.lock.json` 固定 QEMU 5.0.0 的三个 TCI 源文件 URL 与 SHA-256，保留 GPL-2.0-or-later 版权头。集成补丁 `unicorn-tci.patch` 适配锁定的 Unicorn 2.1.4；`prepare-unicorn-ios.py` 校验并应用源文件与补丁。对应源代码、归档、锁及构建入口均包含在仓库中。TCI 改动只用于 iOS 构建。
