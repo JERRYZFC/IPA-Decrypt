@@ -54,3 +54,5 @@ iOS 数据位于应用沙盒；Mac 数据位于 Application Support，并设置�
 维护者反馈 vphone / iOS 26.1.0 和 iOS 26.3 模拟器上已可登录；当前 iAppVM 运行组合出现上述失败。iAppVM 版本及宿主系统未提供，不能推广为所有容器配置的结论。[iAppVM](https://github.com/Re13orn/iAppVM) 是基于 LiveContainer 的应用测试容器，其运行环境不同于原生安装进程；应用能启动不等于具备引擎需要的重复代码生成能力。
 
 原生 TrollStore 真机尚未验证，完整下载及解密也未因登录截图而视为通过。保留预检；不以移除检查、自动启用 JIT 或改变签名权限替代兼容性验证。详见 [诊断记录](validation/2026-11-29-issue4-diagnostics.json)。
+
+已开始 [iAppVM 兼容运行时适配](IAPPVM_COMPATIBILITY.md)，提供独立的无账户 WebKit / WebAssembly legacy SAP 探针；当前 App Store 仍使用原生引擎，尚未实现自动切换。

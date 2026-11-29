@@ -31,9 +31,11 @@ export async function invoke(operation, input) {
     try { return checked(await provisioning.rpc('finish', input)); }
     finally { provisioning.close(); provisioning = null; }
   }
-  if (operation === 'sign') {
+  if (operation === 'sign' || operation === 'sign-legacy') {
     const signer = await createSapSigner(identity.guid, {
-      setupURL: 'https://fpinit.itunes.apple.com/v1/signSapSetup',
+      setupURL: operation === 'sign-legacy'
+        ? 'https://fpinit.itunes.apple.com/v1/signSapSetup/legacy'
+        : 'https://fpinit.itunes.apple.com/v1/signSapSetup',
       fetchImpl: async (url, options = {}) => {
         const data = options.body ? btoa(String.fromCharCode(...options.body)) : null;
         const reply = await window.webkit.messageHandlers.nativeStore.postMessage({

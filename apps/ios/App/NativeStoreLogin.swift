@@ -138,14 +138,17 @@ import WebKit
         catch { throw Self.issue(stage) } // JavaScript failures may contain private native data.
     }
 
-    func runtimeCheck(sign: Bool = false) async throws -> Bool {
+    func runtimeCheck(sign: Bool = false, legacySAP: Bool = false, progress: ((String) -> Void)? = nil) async throws -> Bool {
+        progress?("web-runtime")
         try await open()
         stage = "runtime"
+        progress?("amd-headers")
         let value = try await invoke("headers")
         guard value is NSNull || (value as? [String: String])?["X-Apple-AMD-M"]?.isEmpty == false else { return false }
         if sign {
             stage = "sign"
-            let signature = try await invoke("sign", Data("IPA 解密 public runtime check".utf8).base64EncodedString()) as? String
+            progress?(legacySAP ? "sap-sign-legacy" : "sap-sign")
+            let signature = try await invoke(legacySAP ? "sign-legacy" : "sign", Data("IPA 解密 public runtime check".utf8).base64EncodedString()) as? String
             guard let signature, let bytes = Data(base64Encoded: signature), !bytes.isEmpty else { return false }
         }
         return true
@@ -379,7 +382,8 @@ import WebKit
             } catch { replyHandler(nil, "Cannot save local device state") }
             return
         }
-        let allowed = ["https://s.mzstatic.com/sap/setupCert.plist": "GET", "https://fpinit.itunes.apple.com/v1/signSapSetup": "POST"]
+        let allowed = ["https://s.mzstatic.com/sap/setupCert.plist": "GET", "https://fpinit.itunes.apple.com/v1/signSapSetup": "POST",
+                       "https://fpinit.itunes.apple.com/v1/signSapSetup/legacy": "POST"]
         guard operation == "network", let text = body["url"] as? String, let method = body["method"] as? String,
               allowed[text] == method, let url = URL(string: text) else { replyHandler(nil, "Endpoint denied"); return }
         var request = URLRequest(url: url)
