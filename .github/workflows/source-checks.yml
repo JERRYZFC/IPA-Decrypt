@@ -24,6 +24,9 @@ jobs:
       - name: Bundled native resource isolation
         working-directory: apps/macos/ThirdPartySource/ipatool
         run: go test ./internal/sap/assets
+      - name: FairPlay decryption tests
+        working-directory: apps/macos/ThirdPartySource/UnfairPlay
+        run: go test ./...
       - name: TCI under denied dynamic executable mappings
         run: python3 scripts/test-unicorn-tci.py
 # Full app builds need native artifacts and licensed runtime provisioning first.
