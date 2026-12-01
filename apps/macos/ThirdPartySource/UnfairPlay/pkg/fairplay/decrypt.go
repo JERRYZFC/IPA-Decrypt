@@ -514,7 +514,7 @@ func DecryptIPA(options DecryptOptions) (DecryptResult, error) {
 		}
 		images, encrypted := imageMap[file.Name]
 		if !encrypted {
-			if err := writer.Copy(file); err != nil {
+			if err := writeUnchangedMember(writer, file); err != nil {
 				return result, err
 			}
 			continue
@@ -611,4 +611,17 @@ func DecryptIPA(options DecryptOptions) (DecryptResult, error) {
 		result.RemovedLicenseFiles, result.RemovedMetadataFields = account.RemovedLicenseFiles, account.RemovedMetadataFields
 	}
 	return result, nil
+}
+
+// Some ZIP writers serialize an empty directory with a non-zero compressed
+// payload length. Writer.Copy preserves that raw payload, but Go writes every
+// slash-terminated header through a directory writer that rejects any bytes.
+// Recreate the metadata-only directory header so such valid archives round-trip.
+func writeUnchangedMember(writer *zip.Writer, file *zip.File) error {
+	if file.FileInfo().IsDir() {
+		header := file.FileHeader
+		_, err := writer.CreateHeader(&header)
+		return err
+	}
+	return writer.Copy(file)
 }

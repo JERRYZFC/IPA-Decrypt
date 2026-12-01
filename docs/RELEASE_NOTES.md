@@ -1,4 +1,11 @@
-# IPA Decrypt · iOS 1.1.1 / macOS 1.2.0
+# IPA Decrypt · macOS 1.2.1 / iOS 1.1.1
+
+## macOS 1.2.1 (build 13)
+
+- Fix valid IPAs whose empty ZIP directory entries carry compressed metadata. The previous helper stopped with `zip: write to directory` after the FairPlay model had already matched and page decryption was ready.
+- Rewrite metadata-only directory entries while preserving the existing handling for regular files and empty directory markers.
+- Verified against matching local and TestFlight IMBX packages and an Xfinity package: all completed with `complete=true` and `plaintext_verified=true`.
+- Full Go tests, vet, race tests, the offline source suite, packaged-app signature checks and launch smoke tests pass.
 
 ## iOS 1.1.1 (build 11)
 
@@ -15,7 +22,7 @@ iOS 登录引擎改用无需动态可执行内存的 TCI 解释器，并随包�
 ## Downloads / 下载
 
 - `IPA-Decrypt-iOS-1.1.1-unsigned.ipa` — iOS 16+; install using a signing or installation method supported by your device.
-- `IPA-Decrypt-macOS-1.2.0-arm64.dmg` — unchanged Mac package; Apple Silicon, macOS 15+. Ad-hoc signed, not notarized.
+- `IPA-Decrypt-macOS-1.2.1-arm64.dmg` — Apple Silicon, macOS 15+. Ad-hoc signed, not notarized.
 - `IPA-Decrypt-source.zip` and `SHA256SUMS` included. Generated runtime resources must be prepared when building from source; see the build guide.
 
-The iOS asset is byte-for-byte identical to the build 11 compatibility package tested by the maintainer.
+The iOS asset is byte-for-byte identical to the build 11 compatibility package tested by the maintainer. The Mac package contains the ZIP-directory decryption fix validated against the maintainer's local data.

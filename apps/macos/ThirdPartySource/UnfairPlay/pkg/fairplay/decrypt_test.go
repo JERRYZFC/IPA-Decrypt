@@ -66,6 +66,70 @@ func TestIPAInventoryDuplicateDirectoryMarkers(t *testing.T) {
 	}
 }
 
+func TestWriteUnchangedDirectoryWithCompressedPayload(t *testing.T) {
+	var source bytes.Buffer
+	sourceArchive := zip.NewWriter(&source)
+	// Create a deflated empty member first, then make its name directory-like.
+	// This reproduces Info-ZIP archives whose directory entries carry compressed
+	// metadata even though the uncompressed directory body is empty.
+	directory, err := sourceArchive.Create("Payload/App.appZ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := directory.Write(nil); err != nil {
+		t.Fatal(err)
+	}
+	file, err := sourceArchive.Create("Payload/App.app/keep.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := file.Write([]byte("unchanged")); err != nil {
+		t.Fatal(err)
+	}
+	if err := sourceArchive.Close(); err != nil {
+		t.Fatal(err)
+	}
+	directoryArchive := bytes.ReplaceAll(source.Bytes(),
+		[]byte("Payload/App.appZ"), []byte("Payload/App.app/"))
+	reader, err := zip.NewReader(bytes.NewReader(directoryArchive), int64(len(directoryArchive)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reader.File[0].CompressedSize64; got == 0 {
+		t.Fatal("fixture did not reproduce compressed directory metadata")
+	}
+
+	var destination bytes.Buffer
+	destinationArchive := zip.NewWriter(&destination)
+	for _, member := range reader.File {
+		if err := writeUnchangedMember(destinationArchive, member); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := destinationArchive.Close(); err != nil {
+		t.Fatal(err)
+	}
+	roundTrip, err := zip.NewReader(bytes.NewReader(destination.Bytes()), int64(destination.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(roundTrip.File) != 2 || !roundTrip.File[0].FileInfo().IsDir() {
+		t.Fatalf("directory round trip = %#v", roundTrip.File)
+	}
+	body, err := roundTrip.File[1].Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer body.Close()
+	got := new(bytes.Buffer)
+	if _, err := got.ReadFrom(body); err != nil {
+		t.Fatal(err)
+	}
+	if got.String() != "unchanged" {
+		t.Fatalf("member body = %q", got.String())
+	}
+}
+
 func TestDecryptARMv6Thumb1RejectsWrongPageKey(t *testing.T) {
 	blob, layout := signedPreEncryptionAuditFixture(t, pageBytes, pageBytes, 12, 2)
 	layout.cpuType = cpuTypeARM
