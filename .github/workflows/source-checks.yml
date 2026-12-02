@@ -26,7 +26,7 @@ jobs:
         run: go test ./internal/sap/assets
       - name: Store session bridge tests
         working-directory: apps/macos/ThirdPartySource/ipatool
-        run: go test ./ipalabbridge
+        run: go test ./internal/storesession
       - name: FairPlay decryption tests
         working-directory: apps/macos/ThirdPartySource/UnfairPlay
         run: go test ./...

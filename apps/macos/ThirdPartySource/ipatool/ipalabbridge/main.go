@@ -21,9 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	gohttp "net/http"
 	"net/http/cookiejar"
-	neturl "net/url"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -35,6 +33,7 @@ import (
 
 	"github.com/majd/ipatool/v2/internal/sap/unicorn"
 	"github.com/majd/ipatool/v2/internal/storeauth"
+	"github.com/majd/ipatool/v2/internal/storesession"
 	"github.com/majd/ipatool/v2/pkg/appstore"
 	"github.com/majd/ipatool/v2/pkg/http"
 	"github.com/majd/ipatool/v2/pkg/util/operatingsystem"
@@ -164,36 +163,6 @@ func newBackend(device string, state keychain, reset bool) appstore.AppStore {
 		OperatingSystem: operatingsystem.New(), Machine: machine{device}})
 }
 
-func importStoreSession(device string, state keychain, cookies map[string]string) error {
-	if device == "" {
-		return errors.New("missing Store device identity")
-	}
-	if len(state["account"]) == 0 {
-		return errors.New("missing Store account session")
-	}
-	if len(cookies) == 0 || len(cookies) > 256 {
-		return errors.New("invalid Store cookie set")
-	}
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		return err
-	}
-	endpoint, err := neturl.Parse("https://apple.com/")
-	if err != nil {
-		return err
-	}
-	values := make([]*gohttp.Cookie, 0, len(cookies))
-	for name, value := range cookies {
-		if name == "" || strings.ContainsAny(name, "=; ,") || value == "" || strings.ContainsAny(value, ";\r\n") {
-			return errors.New("invalid Store cookie")
-		}
-		values = append(values, &gohttp.Cookie{Name: name, Value: value, Domain: ".apple.com", Path: "/", Secure: true})
-	}
-	jar.SetCookies(endpoint, values)
-	cookieJars[device] = jar
-	return nil
-}
-
 func call(r request) response {
 	state := r.State
 	if state == nil {
@@ -209,9 +178,17 @@ func call(r request) response {
 	}
 	var backend appstore.AppStore
 	if r.Operation == "import-store-session" {
-		if err := importStoreSession(r.Device, state, r.Cookies); err != nil {
+		if r.Device == "" {
+			return finish(errors.New("missing Store device identity"))
+		}
+		if len(state["account"]) == 0 {
+			return finish(errors.New("missing Store account session"))
+		}
+		jar, err := storesession.Import(r.Cookies)
+		if err != nil {
 			return finish(err)
 		}
+		cookieJars[r.Device] = jar
 		return out
 	}
 	switch r.Operation {
