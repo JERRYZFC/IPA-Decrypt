@@ -669,6 +669,7 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
     @State private var remember = false
     @State private var native = true
     @State private var sms = false
+    @State private var storeSMS = false
     @State private var busy = false
     @State private var problem: String?
     @State private var diagnostic: String?
@@ -677,80 +678,66 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
     @State private var success: String?
     private var profiles: [AppleProfile] { beta ? model.accounts.beta : model.accounts.store }
     private var service: String { beta ? "TestFlight" : "App Store" }
-    private var showLogin: Bool { profiles.isEmpty || addingAccount || model.activeProfile(beta: beta)?.needsReauth == true }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack { Text(L10n.text("Apple 账户")).font(.title2.bold()); Spacer(); Button(L10n.text("完成")) { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy) }
-            Picker(L10n.text("服务"), selection: $beta) { Text(L10n.text("App Store")).tag(false); Text(L10n.text("TestFlight")).tag(true) }.pickerStyle(.segmented).disabled(busy)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L10n.text("Apple 账户")).font(.title2.bold())
+                        Text(L10n.text("管理 App Store 与 TestFlight 的登录状态和下载账户。"))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(L10n.text("完成")) { dismiss() }
+                        .keyboardShortcut(.cancelAction).disabled(busy)
+                }
+                Picker(L10n.text("服务"), selection: $beta) {
+                    Text(L10n.text("App Store")).tag(false)
+                    Text(L10n.text("TestFlight")).tag(true)
+                }.pickerStyle(.segmented).disabled(busy)
+            }.padding(.horizontal, 26).padding(.vertical, 22)
+            Divider()
             ScrollView {
-                Form {
+                VStack(alignment: .leading, spacing: 22) {
                     AppLanguagePicker()
-                    Section(L10n.text(service) + L10n.text(" 账户")) {
-                        Text(L10n.text("App Store 与 TestFlight 可使用不同账户。")).font(.caption).foregroundStyle(.secondary)
-                        ForEach(profiles) { account in LocalizedScope {
-                            HStack(spacing: 12) {
-                                Button {
-                                    do {
-                                        try model.switchAccount(account.id, beta: beta)
-                                        addingAccount = false; email = account.email; password = ""; code = ""; reveal = false
-                                        problem = nil; diagnostic = nil; success = "已切换 " + service + " 下载账户。"
-                                    } catch { show(error) }
-                                } label: {
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(account.email).lineLimit(1).truncationMode(.middle)
-                                            Text(L10n.text(account.needsReauth == true ? "需重新登录" : model.activeProfile(beta: beta)?.id == account.id ? "当前下载账户" : "可切换"))
-                                                .font(.caption).foregroundStyle(account.needsReauth == true ? Color.orange : .secondary)
-                                        }
-                                        Spacer()
-                                        if model.activeProfile(beta: beta)?.id == account.id { Image(systemName: "checkmark.circle.fill").foregroundStyle(.blue) }
-                                    }.contentShape(Rectangle())
-                                }.buttonStyle(.borderless)
-                                Button(L10n.text("重新验证")) { prepareLogin(account.email) }.buttonStyle(.borderless)
-                            }
-                         }}
-                        Button(L10n.text(addingAccount ? "取消登录表单" : "添加 " + service + " 账户"), systemImage: addingAccount ? "xmark" : "person.badge.plus") {
-                            if addingAccount { addingAccount = false; password = ""; code = ""; reveal = false }
-                            else { prepareLogin("") }
+                    if addingAccount {
+                        HStack {
+                            Button { cancelAddAccount() } label: {
+                                Label(L10n.text("返回账户列表"), systemImage: "chevron.left")
+                            }.buttonStyle(.borderless).disabled(busy)
+                            Spacer()
                         }
-                        if model.activeProfile(beta: beta) != nil {
-                            Button(L10n.text("移除此服务的当前账户…"), role: .destructive) { removingAccount = true }
-                        }
-                    }.disabled(busy || model.action != nil)
-                    if showLogin {
-                    Section(L10n.text(service) + L10n.text(" 登录")) {
-                        if !beta && model.storeNeedsReauth { Text(L10n.text("当前 App Store 会话已失效。请选择账户并重新登录；仅切换账户不会刷新过期会话。")).font(.caption).foregroundStyle(.orange) }
-                        TextField(L10n.text("Apple 账户"), text: $email).textContentType(.username)
-                        HStack { Group { if reveal { TextField(L10n.text("密码"), text: $password) } else { SecureField(L10n.text("密码"), text: $password) } }; Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }.buttonStyle(.borderless) }
-                        Toggle(L10n.text("在此 Mac 保存密码"), isOn: $remember)
-                        Button(L10n.text("填入已保存密码")) { password = model.savedPassword(for: email) ?? "" }
-                        if beta { Toggle(L10n.text("设备验证登录"), isOn: $native); if !native { Toggle(L10n.text("使用短信验证码"), isOn: $sms) } }
-                        TextField(L10n.text("已有验证码（可留空）"), text: $code).textContentType(.oneTimeCode)
-                        Button(L10n.text(busy ? "正在登录…" : "登录")) { signIn() }.buttonStyle(.borderedProminent).disabled(busy || email.isEmpty || password.isEmpty)
-                        if beta { Button(L10n.text("重建 TestFlight 会话")) { busy = true; Task { defer { busy = false }; do { try await model.retryBetaSession(email: email); problem = "会话已建立。" } catch { show(error) } } }.disabled(busy || email.isEmpty) }
+                        loginSection
+                    } else {
+                        accountsSection
+                        if !beta { preferencesSection }
                     }
-                    }
-                    if !beta {
-                    Section(L10n.text("会话恢复")) {
-                        Toggle(L10n.text("会话过期后自动重新登录"), isOn: $model.automaticStoreLogin)
-                        Text(L10n.text("使用此 Mac 已保存的密码；需要验证码时提示输入，失败后停止自动尝试。")).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Section(L10n.text("搜索地区")) {
-                        Picker(L10n.text("地区"), selection: $model.region) { Text(L10n.text("自动 · ") + L10n.text(Storefronts.name(model.automaticCountry))).tag(""); ForEach(Storefronts.regions, id: \.self) { localizedItem in LocalizedScope { Text(L10n.text(Storefronts.name(localizedItem))).tag(localizedItem)  }} }
-                    }
-                    }
-                    if let success { Label(L10n.text(success), systemImage: "checkmark.circle").font(.callout).foregroundStyle(.green) }
-                    if let problem { Text(L10n.text(problem)).foregroundStyle(.red).textSelection(.enabled) }
-                    if let diagnostic { Text(L10n.text(diagnostic)).font(.caption.monospaced()).textSelection(.enabled) }
-                }.formStyle(.grouped)
+                    feedbackSection
+                }.padding(.horizontal, 26).padding(.vertical, 22)
             }
-        }.padding(24).frame(width: 560, height: 680)
+        }.frame(width: 620, height: 720)
+        .background(Color(nsColor: .windowBackgroundColor))
         .interactiveDismissDisabled(busy)
         .sheet(isPresented: $model.askingCode, onDismiss: { model.finishCode(nil) }) { MacVerification(model: model) }
-        .onAppear { if email.isEmpty { email = model.activeProfile(beta: beta)?.email ?? "" } }
-        .onChange(of: beta) { email = model.activeProfile(beta: beta)?.email ?? ""; password = ""; code = ""; reveal = false; remember = false; addingAccount = false; problem = nil; diagnostic = nil; success = nil }
-        .onChange(of: email) { password = ""; code = ""; reveal = false; problem = nil; diagnostic = nil; success = nil }
+        .onAppear {
+            if email.isEmpty { email = model.activeProfile(beta: beta)?.email ?? "" }
+            addingAccount = profiles.isEmpty
+        }
+        .onChange(of: beta) {
+            email = model.activeProfile(beta: beta)?.email ?? ""
+            password = ""
+            code = ""
+            reveal = false
+            remember = false
+            sms = false
+            storeSMS = false
+            addingAccount = (beta ? model.accounts.beta : model.accounts.store).isEmpty
+            problem = nil
+            diagnostic = nil
+            success = nil
+        }
+        .onChange(of: email) { password = ""; code = ""; reveal = false; storeSMS = false; problem = nil; diagnostic = nil; success = nil }
         .onDisappear { password = ""; code = ""; reveal = false }
         .confirmationDialog(L10n.text("移除当前 ") + L10n.text(service) + L10n.text(" 账户？"), isPresented: $removingAccount) {
             Button(L10n.text("移除账户"), role: .destructive) {
@@ -760,15 +747,255 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
         } message: { Text(L10n.text("将移除此 App 保存的该服务会话；另一服务的账户、已下载 IPA 和凭据不受影响。")) }
 
     }
+
+    private var accountsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeading(L10n.text(service) + L10n.text("账户"),
+                           detail: L10n.text("App Store 与 TestFlight 可使用不同账户。"))
+            VStack(spacing: 10) {
+                ForEach(profiles) { account in LocalizedScope {
+                    accountRow(account)
+                }}
+                Button { prepareLogin("") } label: {
+                    Label(L10n.text("添加 " + service + " 账户"), systemImage: "person.badge.plus")
+                        .frame(maxWidth: .infinity)
+                }.buttonStyle(.bordered)
+            }
+            if model.activeProfile(beta: beta) != nil {
+                Button(L10n.text("移除此服务的当前账户…"), role: .destructive) { removingAccount = true }
+                    .buttonStyle(.borderless).font(.callout)
+            }
+        }.disabled(busy || model.action != nil)
+    }
+
+    private func accountRow(_ account: AppleProfile) -> some View {
+        let current = model.activeProfile(beta: beta)?.id == account.id
+        return HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(Color.accentColor.opacity(current ? 0.18 : 0.09))
+                Text(account.email.first.map { String($0).uppercased() } ?? "A")
+                    .font(.headline.weight(.semibold)).foregroundStyle(Color.accentColor)
+            }.frame(width: 42, height: 42)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(account.email).font(.body.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                Text(L10n.text(account.needsReauth == true ? "需重新登录" : current ? "当前下载账户" : "可切换"))
+                    .font(.caption).foregroundStyle(account.needsReauth == true ? Color.orange : .secondary)
+            }
+            Spacer(minLength: 12)
+            if current {
+                Label(L10n.text("当前账户"), systemImage: "checkmark.circle.fill")
+                    .font(.caption.weight(.medium)).foregroundStyle(.green)
+            } else {
+                Button(L10n.text("切换")) {
+                    do {
+                        try model.switchAccount(account.id, beta: beta)
+                        addingAccount = false
+                        email = account.email
+                        password = ""
+                        code = ""
+                        reveal = false
+                        problem = nil
+                        diagnostic = nil
+                        success = "已切换 " + service + " 下载账户。"
+                    } catch { show(error) }
+                }.buttonStyle(.bordered)
+            }
+            Button(L10n.text("重新验证")) { prepareLogin(account.email) }.buttonStyle(.borderless)
+        }
+        .padding(14)
+        .background(cardSurface)
+    }
+
+    private var loginSection: some View {
+        panel {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "person.crop.circle.badge.plus")
+                        .font(.title2).foregroundStyle(Color.accentColor).frame(width: 30)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(L10n.text("登录 ") + L10n.text(service)).font(.headline)
+                        Text(L10n.text("账户验证完成后，此服务即可用于下载与历史版本操作。"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Divider()
+                if !beta && model.storeNeedsReauth {
+                    Label(L10n.text("当前 App Store 会话已失效，请重新登录。"), systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                VStack(alignment: .leading, spacing: 7) {
+                    fieldLabel("Apple 账户")
+                    TextField("name@example.com", text: $email)
+                        .textFieldStyle(.roundedBorder).textContentType(.username)
+                }
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        fieldLabel("密码")
+                        Spacer()
+                        if model.savedPassword(for: email) != nil {
+                            Button(L10n.text("填入已保存密码")) { password = model.savedPassword(for: email) ?? "" }
+                                .buttonStyle(.borderless).font(.caption)
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Group {
+                            if reveal { TextField("", text: $password) }
+                            else { SecureField("", text: $password) }
+                        }.textFieldStyle(.roundedBorder)
+                        Button { reveal.toggle() } label: {
+                            Image(systemName: reveal ? "eye.slash" : "eye")
+                        }.buttonStyle(.borderless)
+                    }
+                }
+                Toggle(L10n.text("在此 Mac 保存密码"), isOn: $remember)
+                verificationSection
+                VStack(alignment: .leading, spacing: 7) {
+                    fieldLabel("已有验证码（可留空）")
+                    TextField("123456", text: $code).textFieldStyle(.roundedBorder).textContentType(.oneTimeCode)
+                }
+                Button { signIn() } label: {
+                    HStack(spacing: 8) {
+                        if busy { ProgressView().controlSize(.small) }
+                        Text(L10n.text(busy ? "正在登录…" : "登录"))
+                    }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+                .disabled(busy || email.isEmpty || password.isEmpty)
+                if beta {
+                    Button(L10n.text("重建 TestFlight 会话")) {
+                        busy = true
+                        Task {
+                            defer { busy = false }
+                            do { try await model.retryBetaSession(email: email); problem = "会话已建立。" }
+                            catch { show(error) }
+                        }
+                    }.buttonStyle(.borderless).disabled(busy || email.isEmpty)
+                }
+            }
+        }
+    }
+
+    private var verificationSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            fieldLabel("验证方式")
+            if !beta {
+                Picker("", selection: $storeSMS) {
+                    Text(L10n.text("受信任设备")).tag(false)
+                    Text(L10n.text("短信验证码")).tag(true)
+                }.pickerStyle(.segmented).labelsHidden()
+            } else {
+                Toggle(L10n.text("设备验证登录"), isOn: $native)
+                if !native {
+                    Picker("", selection: $sms) {
+                        Text(L10n.text("自动选择")).tag(false)
+                        Text(L10n.text("短信验证码")).tag(true)
+                    }.pickerStyle(.segmented).labelsHidden()
+                }
+            }
+        }
+    }
+
+    private var preferencesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionHeading(L10n.text("会话与地区"))
+            panel {
+                VStack(alignment: .leading, spacing: 14) {
+                    Toggle(L10n.text("会话过期后自动重新登录"), isOn: $model.automaticStoreLogin)
+                    Text(L10n.text("使用此 Mac 已保存的密码；需要验证码时提示输入，失败后停止自动尝试。"))
+                        .font(.caption).foregroundStyle(.secondary)
+                    Divider()
+                    HStack {
+                        Text(L10n.text("搜索地区"))
+                        Spacer()
+                        Picker("", selection: $model.region) {
+                            Text(L10n.text("自动 · ") + L10n.text(Storefronts.name(model.automaticCountry))).tag("")
+                            ForEach(Storefronts.regions, id: \.self) { country in
+                                Text(L10n.text(Storefronts.name(country))).tag(country)
+                            }
+                        }.labelsHidden().frame(width: 220)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var feedbackSection: some View {
+        if let success {
+            statusCard(success, icon: "checkmark.circle.fill", color: .green)
+        }
+        if let problem {
+            statusCard(problem, icon: "exclamationmark.triangle.fill", color: .red)
+        }
+        if let diagnostic, !diagnostic.isEmpty {
+            panel {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "waveform.path.ecg").foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(L10n.text("诊断信息")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Spacer()
+                            Button(L10n.text("复制")) {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(diagnostic, forType: .string)
+                            }.buttonStyle(.borderless).font(.caption)
+                        }
+                        Text(diagnostic).font(.caption.monospaced()).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+    }
+
+    private func sectionHeading(_ title: String, detail: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(L10n.text(title)).font(.headline)
+            if let detail { Text(L10n.text(detail)).font(.caption).foregroundStyle(.secondary) }
+        }
+    }
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(L10n.text(text)).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+    }
+
+    private func statusCard(_ text: String, icon: String, color: Color) -> some View {
+        Label(L10n.text(text), systemImage: icon)
+            .font(.callout).foregroundStyle(color)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14).background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var cardSurface: some View {
+        RoundedRectangle(cornerRadius: 12)
+            .fill(Color(nsColor: .controlBackgroundColor))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 1)
+            }
+    }
+
+    private func panel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content().padding(16).background(cardSurface)
+    }
     private func prepareLogin(_ account: String) {
-        email = account; password = ""; code = ""; reveal = false; remember = false
+        email = account; password = ""; code = ""; reveal = false; remember = false; sms = false; storeSMS = false
         problem = nil; diagnostic = nil; success = nil; addingAccount = true
+    }
+    private func cancelAddAccount() {
+        addingAccount = false
+        password = ""
+        code = ""
+        reveal = false
+        sms = false
+        storeSMS = false
+        problem = nil
+        diagnostic = nil
     }
     private func show(_ error: Error) { problem = model.friendly(error); diagnostic = (error as? StoreIssue)?.diagnostic }
     private func signIn() {
-        let user = email, secret = password, service = beta, save = remember, useNative = native, initial = code, useSMS = sms
+        let user = email, secret = password, service = beta, save = remember, useNative = native, initial = code, useSMS = sms, useStoreSMS = storeSMS
         busy = true; problem = nil; diagnostic = nil; success = nil
-        Task { defer { busy = false }; do { try await model.login(email: user, password: secret, beta: service, initialCode: initial, betaSMS: useSMS, nativeBeta: service && useNative); if save { try model.savePassword(secret, for: user) }; password = ""; code = ""; addingAccount = false; success = (service ? "TestFlight" : "App Store") + " 账户已登录。" } catch { show(error) } }
+        Task { defer { busy = false }; do { try await model.login(email: user, password: secret, beta: service, initialCode: initial, betaSMS: useSMS, nativeBeta: service && useNative, storeSMS: !service && useStoreSMS); if save { try model.savePassword(secret, for: user) }; password = ""; code = ""; addingAccount = false; success = (service ? "TestFlight" : "App Store") + " 账户已登录。" } catch { show(error) } }
     }
 }
 
@@ -799,9 +1026,9 @@ struct VersionSelection: Identifiable { let app: AppResult; let versions: StoreV
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let wait = max(0, Int(ceil(model.nextCodeRequest.timeIntervalSince(context.date))))
                     VStack(alignment: .leading, spacing: 10) {
+                        Text(L10n.text("如需短信验证码，请取消本次验证，返回账户设置并开启「使用短信验证码」后重新登录。"))
+                            .font(.caption).foregroundStyle(.secondary)
                         Button(L10n.text("重新发送到受信任设备")) { model.requestStoreCode(method: .trustedDevice) }
-                        if model.codePhones.isEmpty { Button(L10n.text("选择受信任手机号")) { model.requestStoreCode(method: .sms) } }
-                        ForEach(model.codePhones, id: \.id) { phone in LocalizedScope { Button(L10n.text("发送短信到 ") + phone.displayNumber) { model.requestStoreCode(method: .sms, phoneID: phone.id) }  }}
                         if wait > 0 { Text(L10n.format("{0} 秒后可重发", [L10n.value(wait)])).font(.caption) }
                     }.disabled(model.codeDeliveryBusy || wait > 0)
                 }

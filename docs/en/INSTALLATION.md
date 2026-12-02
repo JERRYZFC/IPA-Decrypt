@@ -6,10 +6,10 @@
 
 | Platform | Version | Download | Requirements |
 | --- | --- | --- | --- |
-| macOS | 1.2.1 | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.2/IPA-Decrypt-macOS-1.2.1-arm64.dmg) | Apple Silicon · macOS 15+ |
-| iOS | 1.1.1 | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.2/IPA-Decrypt-iOS-1.1.1-unsigned.ipa) | iOS 16+ · valid signing required |
+| macOS | 1.2.2 | [Apple Silicon DMG](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.3/IPA-Decrypt-macOS-1.2.2-arm64.dmg) | Apple Silicon · macOS 15+ |
+| iOS | 1.1.1 | [Unsigned IPA](https://github.com/Re13orn/IPA-Decrypt/releases/download/v1.2.3/IPA-Decrypt-iOS-1.1.1-unsigned.ipa) | iOS 16+ · valid signing required |
 
-The apps have independent version numbers. Release `v1.2.2` includes the macOS 1.2.1 ZIP-directory decryption fix and the unchanged iOS 1.1.1 package.
+The apps have independent version numbers. Release `v1.2.3` includes the macOS 1.2.2 Store SMS sign-in fix and the unchanged iOS 1.1.1 package.
 
 ## Verify downloads
 
@@ -17,10 +17,10 @@ Download the asset and its release's `SHA256SUMS`. To verify a single file from 
 
 ```sh
 # Run in the download directory, with the checksum file for this release.
-grep 'IPA-Decrypt-macOS-1.2.1-arm64.dmg$' SHA256SUMS | shasum -a 256 -c -
+grep 'IPA-Decrypt-macOS-1.2.2-arm64.dmg$' SHA256SUMS | shasum -a 256 -c -
 ```
 
-For iOS, use the checksum file from `v1.2.2` and select `IPA-Decrypt-iOS-1.1.1-unsigned.ipa` instead.
+For iOS, use the checksum file from `v1.2.3` and select `IPA-Decrypt-iOS-1.1.1-unsigned.ipa` instead.
 
 ## macOS
 

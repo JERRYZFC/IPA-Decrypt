@@ -1,6 +1,7 @@
 import MacBridge
 import Combine
 import AppleAuth
+import CryptoKit
 import Foundation
 import Security
 
@@ -117,6 +118,32 @@ private struct StoreIdentity: Decodable {
     let storeFront: String?
     let directoryServicesIdentifier: String?
     let passwordToken: String?
+}
+
+private struct NativeStoreSessionDocument: Decodable {
+    let guid: String
+    let storefront: String
+    let cookies: [NativeStoreCookie]
+    let account: NativeStoreAccount
+}
+
+private struct NativeStoreAccount: Decodable {
+    let dsPersonId: String
+    let passwordToken: String
+}
+
+private struct NativeStoreCookie: Decodable {
+    let name: String
+    let value: String
+    let domain: String
+    let path: String
+    let hostOnly: Bool
+    let expires: Int64
+
+    enum CodingKeys: String, CodingKey {
+        case name, value, domain, path, expires
+        case hostOnly = "host_only"
+    }
 }
 
 struct AccountBook: Codable {
@@ -735,10 +762,15 @@ struct AccountBook: Codable {
         return phone
     }
 
-    func login(email input: String, password: String, beta: Bool, initialCode: String = "", betaSMS: Bool = false, nativeBeta: Bool = false) async throws {
+    func login(email input: String, password: String, beta: Bool, initialCode: String = "",
+               betaSMS: Bool = false, nativeBeta: Bool = false, storeSMS: Bool = false) async throws {
         guard accountsReadable else { throw LabError("请解锁设备后重新打开 App，再登录。") }
         let email = try Self.signInID(input)
         guard !password.isEmpty else { throw LabError("请输入 Apple 账户密码。") }
+        if !beta && storeSMS {
+            try await loginNativeStoreSMS(email: email, password: password, code: initialCode)
+            return
+        }
         if beta && nativeBeta {
             try await loginNativeBeta(email: email, password: password, code: initialCode)
             return
@@ -824,6 +856,98 @@ struct AccountBook: Codable {
                 _ = try? await requestStore("signout", profile: old)
             }
         }
+    }
+
+    private func loginNativeStoreSMS(email: String, password: String, code: String) async throws {
+        let directory = try nativeStoreAuthenticationDirectory(email)
+        let device = try Device(directory: directory, platform: .mac,
+                                model: Self.testFlightMacModel,
+                                macOSVersion: Self.testFlightMacOSVersion,
+                                macOSBuild: Self.testFlightMacOSBuild,
+                                userAgent: "akd/1.0 \(Self.testFlightMacNetworkAgent)")
+        defer { Task { try? await device.close() } }
+        let verification = Verification(method: .sms, recoverSMSDelivery: true,
+                                        selectPhone: { [weak self] phones in
+            guard let self else { throw CancellationError() }
+            return try await self.chooseBetaPhone(phones)
+        }) { [weak self] in
+            if !code.isEmpty { return code }
+            guard let self else { throw CancellationError() }
+            return try await self.getCode()
+        }
+        let account: AccountSession
+        do {
+            account = try await device.login(email: email, password: password, verification: verification)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw Self.authIssue("store-native", error: error)
+        }
+        let session: StoreSession
+        do {
+            session = try await device.loginStoreWithPET(email: email, account: account)
+        } catch {
+            throw Self.authIssue("store-native", error: error)
+        }
+        let document = try PropertyListDecoder().decode(NativeStoreSessionDocument.self, from: session.plist)
+        let now = Int64(Date().timeIntervalSince1970)
+        let cookies = document.cookies.reduce(into: [String: String]()) { result, cookie in
+            guard cookie.domain == "apple.com", cookie.path == "/", !cookie.hostOnly,
+                  cookie.expires == 0 || cookie.expires > now, !cookie.value.isEmpty else { return }
+            result[cookie.name] = cookie.value
+        }
+        guard document.account.dsPersonId.range(of: "^[0-9]+$", options: .regularExpression) != nil,
+              document.guid.count == 12,
+              document.guid.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) }),
+              !document.account.passwordToken.isEmpty, !cookies.isEmpty else {
+            throw LabError("Apple 返回的 Store 会话格式不受支持。")
+        }
+        let hardware = try Self.hexBytes(document.guid)
+        let identity = ["email": email, "storeFront": document.storefront,
+                        "directoryServicesIdentifier": document.account.dsPersonId,
+                        "passwordToken": document.account.passwordToken]
+        let accountData = try JSONSerialization.data(withJSONObject: identity)
+        let state = ["account": accountData]
+        let reply = try await importStoreSession(email: email, hardware: hardware,
+                                                 state: state, cookies: cookies)
+        try acceptStore(reply)
+        guard let saved = reply.state, let stored = storeIdentity(saved), stored.passwordToken?.isEmpty == false else {
+            throw LabError("Apple 未返回有效会话。")
+        }
+        var profile = accounts.store.first(where: { $0.owner == email.lowercased() })
+            ?? AppleProfile(email: email, hardware: hardware)
+        profile.state = saved
+        profile.email = stored.email ?? email
+        profile.storefront = stored.storeFront ?? document.storefront
+        profile.needsReauth = false
+        var updated = accounts
+        updated.store.removeAll { $0.id == profile.id || $0.owner == profile.owner }
+        updated.store.append(profile)
+        updated.activeStore = profile.id
+        try saveAccounts(updated)
+        storeRecovery.reset(profile.owner)
+    }
+
+    private func nativeStoreAuthenticationDirectory(_ email: String) throws -> URL {
+        let hash = SHA256.hash(data: Data(email.lowercased().utf8))
+            .map { String(format: "%02x", $0) }.joined()
+        let directory = folder.appendingPathComponent("native-store-auth/" + hash, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        return directory
+    }
+
+    private static func hexBytes(_ text: String) throws -> Data {
+        let chars = Array(text)
+        guard chars.count.isMultiple(of: 2) else { throw LabError("无效的设备标识。") }
+        var data = Data()
+        for index in stride(from: 0, to: chars.count, by: 2) {
+            guard let byte = UInt8(String(chars[index...index + 1]), radix: 16) else {
+                throw LabError("无效的设备标识。")
+            }
+            data.append(byte)
+        }
+        return data
     }
 
     func retryBetaSession(email input: String) async throws {
@@ -1018,6 +1142,15 @@ struct AccountBook: Codable {
         let request = StoreRequest(operation: operation, device: device, email: email,
                                    password: password, code: code, query: query, path: path,
                                    bundle: bundle, version: version, id: id, state: profile.state)
+        return try await Task.detached(priority: .userInitiated) { try request.perform() }.value
+    }
+
+    private func importStoreSession(email: String, hardware: Data, state: [String: Data],
+                                    cookies: [String: String]) async throws -> StoreReply {
+        let device = hardware.map { String(format: "%02X", $0) }.joined(separator: ":")
+        let request = StoreRequest(operation: "import-store-session", device: device,
+                                   email: email, password: "", code: "", query: "", path: "",
+                                   bundle: "", version: "", id: 0, state: state, cookies: cookies)
         return try await Task.detached(priority: .userInitiated) { try request.perform() }.value
     }
 
@@ -1386,6 +1519,7 @@ private struct StoreRequest: Encodable, Sendable {
     let operation, device, email, password, code, query, path, bundle, version: String
     let id: UInt64
     let state: [String: Data]
+    var cookies: [String: String] = [:]
 
     func perform() throws -> StoreReply {
         guard let resources = Bundle.main.resourceURL else { throw StoreRuntime.Failure.missing }

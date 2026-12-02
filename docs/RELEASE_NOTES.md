@@ -1,4 +1,11 @@
-# IPA Decrypt · macOS 1.2.1 / iOS 1.1.1
+# IPA Decrypt · macOS 1.2.2 / iOS 1.1.1
+
+## macOS 1.2.2 (build 14)
+
+- Fix App Store SMS verification. The previous path requested an SMS challenge through a separate GrandSlam session, then submitted that code to a different pending Store login.
+- Add an App Store SMS option before sign-in. It completes the SMS challenge on a persistent AppleAuth device, establishes the PET-backed Mac Store session on the same device context, and imports that session into the existing download, version-history and licensing engine.
+- Keep trusted-device sign-in unchanged.
+- Redesign Mac account management. Account rows and the sign-in form are separate steps, verification methods use an explicit segmented control, and errors, diagnostics and session settings have dedicated sections.
 
 ## macOS 1.2.1 (build 13)
 
@@ -22,7 +29,7 @@ iOS 登录引擎改用无需动态可执行内存的 TCI 解释器，并随包�
 ## Downloads / 下载
 
 - `IPA-Decrypt-iOS-1.1.1-unsigned.ipa` — iOS 16+; install using a signing or installation method supported by your device.
-- `IPA-Decrypt-macOS-1.2.1-arm64.dmg` — Apple Silicon, macOS 15+. Ad-hoc signed, not notarized.
+- `IPA-Decrypt-macOS-1.2.2-arm64.dmg` — Apple Silicon, macOS 15+. Ad-hoc signed, not notarized.
 - `IPA-Decrypt-source.zip` and `SHA256SUMS` included. Generated runtime resources must be prepared when building from source; see the build guide.
 
 The iOS asset is byte-for-byte identical to the build 11 compatibility package tested by the maintainer. The Mac package contains the ZIP-directory decryption fix validated against the maintainer's local data.
